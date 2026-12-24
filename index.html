@@ -883,8 +883,9 @@
       .cp-tag {
         position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3;
         background: rgba(10,9,7,0.68); border: 1px solid rgba(255,255,255,0.22);
-        padding: 5px 14px; border-radius: 999px; font-size: 0.83rem; font-weight: 600;
-        white-space: nowrap; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis;
+        padding: 5px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+        white-space: normal; text-align: center; line-height: 1.35; overflow-wrap: break-word;
+        width: max-content; max-width: calc(100% - 20px);
         backdrop-filter: blur(4px);
       }
       .cp-pos-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
@@ -1436,7 +1437,7 @@
      Erscheint erst, wenn die Leiter des gezogenen Tiers komplett
      aufgerubbelt ist. Die Bühne nutzt dieselben draw-layer-Ebenen
      (fig-*-Assets, 1408×1760) wie die Ziehung der Stufe 2. */
-  #rubReveal{margin-top:26px;}
+  #rubReveal{margin-top:26px;scroll-margin-top:calc(84px + env(safe-area-inset-top, 0px));}
   #rubReveal[hidden]{display:none;}
   .reveal-stage{
     position:relative;
@@ -1516,7 +1517,7 @@
   /* Gegradete Sammelkarte (Slab) nach jeder Enthüllung: wird per JS
      erst eingeblendet, wenn das Kartenbild erfolgreich geladen ist –
      eine noch fehlende Datei bleibt unsichtbar und bricht nichts. */
-  #rubCard{margin-top:22px;text-align:center;}
+  #rubCard{margin-top:22px;text-align:center;scroll-margin-top:calc(84px + env(safe-area-inset-top, 0px));}
   #rubCard[hidden]{display:none;}
   #rubCardImg{
     display:block;width:min(320px,86%);height:auto;margin:0 auto;
@@ -1535,7 +1536,117 @@
   #cardEditor{margin-top:20px;text-align:center;}
   #cardEditor[hidden]{display:none;}
   #cardPhotoCanvas{width:min(300px,84vw);height:auto;display:block;margin:0 auto 12px;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.4);}
+  #cardSlabCanvas{width:min(300px,84vw);height:auto;display:block;margin:0 auto 12px;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.4);}
   #wallDl{margin-top:12px;}
+
+  /* ---------- Katzen-Aufrubbeln (eigenes Modul auf der Rubbel-Seite) ----------
+     Die Katze wird nach Mailos Enthüllung per Button aktiviert und
+     exakt wie Mailo Stufe 1 aufgerubbelt (Kopf- + Bauch-Leiter,
+     DOM-Overlays, kein Canvas). Bühne/Banner spiegeln die Mailo-
+     Styles, laufen aber über eigene IDs/Klassen. */
+  #catActivateBtn{display:block;margin:20px auto 0;}
+  #catActivateBtn[hidden]{display:none;}
+  #catRubWrap{margin-top:24px;}
+  #catRubWrap[hidden]{display:none;}
+  .cat-stage{
+    position:relative;
+    width:min(400px,calc(78vh * 9 / 16));
+    margin:0 auto;
+    aspect-ratio:9/16;
+    max-height:78vh;
+    border-radius:16px;
+    overflow:hidden;
+    border:1px solid var(--gold-dim);
+    background:#000;
+    touch-action:none;
+    user-select:none;-webkit-user-select:none;
+    cursor:pointer;
+    box-shadow:0 18px 50px rgba(0,0,0,.55);
+  }
+  #catStageInner{position:absolute;inset:0;will-change:transform;}
+  #catBaseImg{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;display:block;pointer-events:none;
+  }
+  #catMorphLayer{position:absolute;inset:0;pointer-events:none;}
+  #catMorphLayer img{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:fill;
+    display:none;opacity:0;pointer-events:none;
+  }
+  #catBrushRing{
+    position:absolute;left:0;top:0;
+    width:60px;height:60px;
+    border:2px solid rgba(233,205,126,.65);
+    border-radius:50%;
+    pointer-events:none;display:none;
+    will-change:transform;
+  }
+  #catBrushRing::after{
+    content:"";position:absolute;inset:9px;
+    border:1px solid rgba(233,205,126,.28);
+    border-radius:50%;
+  }
+  #catReveal{margin-top:22px;}
+  #catReveal[hidden]{display:none;}
+  #catRevealRig{position:absolute;inset:0;transform-origin:50% 64%;will-change:transform;}
+  #catRevealBanner{
+    position:absolute;left:50%;top:16px;z-index:6;
+    transform:translateX(-50%) translateY(-14px) scale(.6);
+    opacity:0;pointer-events:none;
+    padding:10px 30px 11px;border-radius:20px;
+    text-align:center;line-height:1.2;
+    transition:opacity .35s ease,transform .35s ease;
+    white-space:nowrap;
+  }
+  #catRevealBanner .bn-rar{
+    display:block;font-weight:800;letter-spacing:.34em;text-indent:.34em;
+    font-size:clamp(17px,4.6vw,23px);
+  }
+  #catRevealBanner .bn-name{
+    display:block;margin-top:3px;
+    font-size:clamp(12.5px,3.2vw,15px);font-weight:600;letter-spacing:.06em;
+    opacity:.92;
+  }
+  #catRevealBanner.show{
+    opacity:1;transform:translateX(-50%) translateY(0) scale(1);
+    animation:badgePop .55s cubic-bezier(.2,1.4,.4,1);
+  }
+  #catRevealBanner.rar-normal{
+    color:#e6efe0;background:linear-gradient(180deg,#66755f,#49573f);
+    border:1.5px solid #9db08f;
+    box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 14px rgba(140,170,120,.35);
+  }
+  #catRevealBanner.rar-epic{
+    color:#f6efff;background:linear-gradient(180deg,#8b46e8,#5f27b8);
+    border:1.5px solid #c9a2ff;
+    box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 22px rgba(168,85,247,.65);
+  }
+  #catRevealBanner.rar-legendary{
+    color:#241a02;
+    background:linear-gradient(100deg,#a97e22 0%,#f4dc8e 30%,#fff3c4 50%,#f4dc8e 70%,#a97e22 100%);
+    background-size:220% 100%;
+    border:1.5px solid #ffe9a8;
+    box-shadow:0 8px 26px rgba(0,0,0,.55),0 0 30px rgba(233,205,126,.8);
+    animation:bannerShine 1.6s linear infinite;
+  }
+  #catRevealBanner.rar-legendary::before,
+  #catRevealBanner.rar-legendary::after{
+    content:"";position:absolute;top:50%;
+    width:15px;height:15px;margin-top:-8px;
+    background:#fff6d8;
+    clip-path:polygon(50% 0%,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0% 50%,38% 38%);
+    filter:drop-shadow(0 0 5px rgba(255,240,190,.95));
+    animation:bannerTwinkle .9s ease-in-out infinite alternate;
+  }
+  #catRevealBanner.rar-legendary::before{left:9px;}
+  #catRevealBanner.rar-legendary::after{right:9px;animation-delay:.45s;}
+  @media (prefers-reduced-motion: reduce){
+    #catRevealBanner.show{animation:none;}
+    #catRevealBanner.rar-legendary{animation:none;}
+    #catRevealBanner.rar-legendary::before,
+    #catRevealBanner.rar-legendary::after{animation:none;}
+  }
     </style>
   </head>
   <body>
@@ -1845,8 +1956,8 @@
                 <div class="feature-teaser"><img id="featureTeaserImg" src="assets/legendary-teaser-verdeckt.webp" alt="The legendary white crocodile — still hidden behind a veil" /></div>
                 <p class="feature-status" id="featureBuyStatus" role="status" aria-live="polite">🐊 There is a HIDDEN 3D MODE on this page.<br />Build the right Mailo … and find it.<br />Inside, the LEGENDARY white crocodile is waiting – if you're lucky. ✨</p>
               </div>
-              <button class="btn btn-primary feature-buy-btn" id="featureBuyBtn" type="button" data-checkout-link="PLACEHOLDER — the real Stripe payment link will be inserted today around 13:00">Buy Normal – CHF 5</button>
-              <p class="du-cart-hint feature-note" id="featureBuyNote">Rub Mailo layer by layer and see what he turns into. Somewhere in Step 1 hides the one Mailo who unlocks this — build him right, and the legendary white crocodile is yours. Secure checkout via Stripe opens today around 13:00.</p>
+              <button class="btn btn-primary feature-buy-btn" id="featureBuyBtn" type="button" data-checkout-link="PLACEHOLDER — secure checkout via Stripe — coming soon">Buy Normal – CHF 5</button>
+              <p class="du-cart-hint feature-note" id="featureBuyNote">Rub Mailo layer by layer and see what he turns into. Somewhere in Step 1 hides the one Mailo who unlocks this — build him right, and the legendary white crocodile is yours. Secure checkout via Stripe — coming soon.</p>
             </div>
 
           </div>
@@ -1933,7 +2044,7 @@
               <li>Sharp Full HD files, 1080×1920</li>
               <li>Motif 5 is Mailo — always included 🐶</li>
             </ul>
-            <a class="btn btn-ghost shop-btn" href="#shop" data-checkout-link="PLACEHOLDER — the real Stripe payment link will be inserted today around 13:00">Buy 1 set · CHF 0.90</a>
+            <a class="btn btn-ghost shop-btn" href="#shop" data-checkout-link="PLACEHOLDER — secure checkout via Stripe — coming soon">Buy 1 set · CHF 0.90</a>
           </div>
           <div class="price-card featured">
             <span class="price-tag gold">Best value</span>
@@ -1944,7 +2055,7 @@
               <li>Every new set included — three drops a day</li>
               <li>Sharp Full HD files, 1080×1920</li>
             </ul>
-            <a class="btn btn-primary shop-btn" href="#shop" data-checkout-link="PLACEHOLDER — the real Stripe payment link will be inserted today around 13:00">Get the monthly pass · CHF 4.90/month</a>
+            <a class="btn btn-primary shop-btn" href="#shop" data-checkout-link="PLACEHOLDER — secure checkout via Stripe — coming soon">Get the monthly pass · CHF 4.90/month</a>
           </div>
           <div class="price-card featured">
             <span class="price-tag gold">Personalised · New</span>
@@ -1960,7 +2071,7 @@
             <a class="btn btn-primary" href="#step1" style="margin-top:auto;justify-content:center">Start at Step 1 with Mailo · CHF 1.90</a>
           </div>
         </div>
-        <p class="shop-note" id="shopNote">Secure checkout via Stripe opens today around 13:00 — the buttons above will take you straight there.</p>
+        <p class="shop-note" id="shopNote">Secure checkout via Stripe — coming soon; the buttons above will take you straight there once it opens.</p>
       </section>
 
       <div data-mailo="assets/party/slide-10.jpg">
@@ -2038,8 +2149,8 @@
       </div>
       <div class="cart-foot">
         <div class="cart-total"><span>Total</span><b id="cartTotal">CHF 0.00</b></div>
-        <button class="btn btn-primary cart-checkout" id="cartCheckout" type="button" disabled data-checkout-link="PLACEHOLDER — the real Stripe payment link will be inserted today around 13:00">Checkout</button>
-        <p class="cart-note" id="cartNote">Secure checkout via Stripe opens today around 13:00 — the checkout button will take you straight there.</p>
+        <button class="btn btn-primary cart-checkout" id="cartCheckout" type="button" disabled data-checkout-link="PLACEHOLDER — secure checkout via Stripe — coming soon">Checkout</button>
+        <p class="cart-note" id="cartNote">Secure checkout via Stripe — coming soon; the checkout button will take you straight there once it opens.</p>
       </div>
     </aside>
     <div class="cart-toast" id="cartToast" role="status"></div>
@@ -2100,6 +2211,8 @@
                   <div id="cardEditor" hidden>
                     <p class="melt-status">🎨 Photo background — your card stays exactly as graded. Only the photo changes: pick a backdrop, then download the photo as a wallpaper.</p>
                     <canvas id="cardPhotoCanvas" width="540" height="960"></canvas>
+                    <p class="melt-status">🃏 Your card with the new photo inside:</p>
+                    <canvas id="cardSlabCanvas" width="540" height="960"></canvas>
                     <div class="seg rbg-seg" id="cbgSeg" role="group" aria-label="Photo background category">
                       <button type="button" data-cbg-cat="mailobg" aria-pressed="true">🐶 Für Mailo gemacht</button>
                       <button type="button" data-cbg-cat="sets" aria-pressed="false">Sets</button>
@@ -2108,6 +2221,13 @@
                     <div class="bg-thumbs rbg-thumbs" id="cbgThumbs" aria-label="Choose a photo background"></div>
                     <button class="du-btn util" type="button" id="cbgOriginal" style="margin-top:10px">↺ Original photo</button>
                     <a class="btn btn-primary card-dl" id="wallDl" href="#" download>Download Wallpaper 🖼️</a>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="catActivateBtn" hidden>🐱 Activate Cat / Muggeli — rub her free too!</button>
+                  <div id="catRubWrap" hidden>
+                    <p class="rub-sub">🐱 <b>The Cat</b> — she rubs free exactly like Mailo: wipe over her head and her belly, stage by stage. At the end, a surprise animal is waiting inside her too.</p>
+                    <div class="cat-stage" id="catStage"><div id="catStageInner"><img id="catBaseImg" src="assets/cat-stage-base.jpg" alt="The Cat"><div id="catMorphLayer"></div><div id="catBrushRing"></div></div></div>
+                    <p class="melt-status" id="catStatus" role="status"></p>
+                    <div id="catReveal" hidden><div class="reveal-stage"><div id="catRevealRig"></div><div id="catRevealBanner" aria-hidden="true"></div></div><p class="melt-status" id="catRevealStatus" role="status"></p></div>
                   </div>
                 </div>
                 <div id="rubStage2Wrap">
@@ -2974,7 +3094,7 @@
                      "shirt-1", "shirt-2", "shirt-3", "shirt-4", "hoodie", "hoodie-up",
                      "chain", "bowtie", "bandana", "watch", "grillz", "joint", "pistol",
                      "glasses-1", "glasses-2", "glasses-3", "glasses-4", "glasses-5",
-                     "headphones",
+                     "headphones", "headphones-kopf",
                      "cap-1", "cap-2", "cap-3", "cap-4", "cap-5"];
         var layerEls = {};
         STACK.forEach(function (part) {
@@ -2992,15 +3112,15 @@
            layers at all (no files exist for them), so under him the
            top layers lose their source entirely instead of pointing
            at a missing file; switching away restores them. */
-        /* Pistol extra: its layer file exists per style/pose — today
-           only Normal + Normales Sitzen (pose-sitznormal-part-pistol).
-           Where the file is missing, the layer stays source-less and
-           the toggle is disabled; dropping the asset in later is all
-           it takes. HIND_SHOES_READY lists the poses whose standard
+        /* Pistol extra: its layer file now exists for EVERY style
+           and pose (pose-<key>-part-pistol / anime-pose-<key>-part-
+           pistol), so the toggle is live everywhere and the state
+           simply follows the visitor across pose and style switches.
+           HIND_SHOES_READY lists the poses whose standard
            shoe layers already sit on the hind paws only (verified:
            sitznormal) — the pistol/shoe conflict rule below uses the
            "<shoe>-hind" variant files for every other pose. */
-        function pistolAvailableFor(key) { return style !== "anime" && key === "sitznormal"; }
+        function pistolAvailableFor(key) { return true; }
         var HIND_SHOES_READY = { sitznormal: true };
         function refreshLayerSrcs() {
           var dp = displayPoseKey(), de = displayExpr();
@@ -3014,9 +3134,13 @@
             } else {
               /* Conflict rule: pistol in the front paws -> the front
                  shoes drop, only the hind shoes stay. Poses whose
-                 shoe layers are already hind-only keep their file. */
+                 shoe layers are already hind-only keep their file;
+                 the "<shoe>-hind" variant is used only where the
+                 file actually exists (Step 2's registry), so a
+                 layer never points at a missing file. */
               var srcPart = part;
-              if (state.pistol && pistolAvailableFor(dp) && !HIND_SHOES_READY[dp] && part.indexOf("shoes-") === 0) srcPart = part + "-hind";
+              if (state.pistol && pistolAvailableFor(dp) && !HIND_SHOES_READY[dp] && part.indexOf("shoes-") === 0 &&
+                  window.__hindVariantOk && window.__hindVariantOk(style, dp, part)) srcPart = part + "-hind";
               layerEls[part].src = layerSrcFor(dp, srcPart, de);
             }
           });
@@ -3144,7 +3268,12 @@
             (function (part) {
               b.addEventListener("click", function () {
                 endPreview();
-                state[part] = !state[part];
+                /* Headphones are a three-state cycle: off → around
+                   the neck (part-headphones) → on the head
+                   (part-headphones-kopf) → off. The state holds
+                   false | 1 | 2. Every other extra simply toggles. */
+                if (part === "headphones") state.headphones = !state.headphones ? 1 : state.headphones === 1 ? 2 : false;
+                else state[part] = !state[part];
                 apply(true);
               });
             })(x.part);
@@ -3342,6 +3471,28 @@
           for (var k in want) { if (state[k] !== want[k]) return false; }
           return true;
         }
+        /* Feature-Button-Preis (Boss-Matrix 24.12.2026): Der Preis
+           hängt am Unlock-Zustand UND daran, ob die Katze zum Paket
+           hinzugefügt ist (window.MailoCat.on):
+             unlocked + cat  → Hidden Feature Buy + Cat – CHF 12.50
+             unlocked        → Hidden Feature Buy – CHF 10
+             locked + cat    → Buy Normal + Cat – CHF 5.70
+             locked          → Buy Normal – CHF 5
+           Zahlung bleibt draussen – der Button führt wie bisher
+           direkt zur Rubbel-Seite. */
+        function featureLabel() {
+          var unlocked = isHiddenUnlocked();
+          var catOn = !!(window.MailoCat && window.MailoCat.on);
+          if (unlocked) return catOn ? "Hidden Feature Buy + Cat – CHF 12.50" : "Hidden Feature Buy – CHF 10";
+          return catOn ? "Buy Normal + Cat – CHF 5.70" : "Buy Normal – CHF 5";
+        }
+        /* Live-Wechsel: Schaltet der Besucher die Katze an/aus, ohne
+           dass der Builder-Render läuft, aktualisiert dieser Listener
+           nur das Button-Label (+ den Unlock-Rahmen des Blocks). */
+        document.addEventListener("mailo-cat-change", function () {
+          if (featureBtn) featureBtn.textContent = featureLabel();
+          if (featureBox) featureBox.classList.toggle("unlocked", isHiddenUnlocked());
+        });
         function popStage() {
           if (reducedMotion) return;
           stage.classList.remove("du-pop");
@@ -3363,7 +3514,10 @@
           var dispState = previewLook !== null ? fullState(LOOKS[HIDDEN_LOOK].state) : state;
           var active = {};
           CATS.forEach(function (c) { if (dispState[c.id]) active[dispState[c.id]] = true; });
-          EXTRAS.forEach(function (x) { if (dispState[x.part]) active[x.part] = true; });
+          EXTRAS.forEach(function (x) { if (x.part !== "headphones" && dispState[x.part]) active[x.part] = true; });
+          /* Headphones: state 1 lights the neck layer, state 2 the
+             on-head layer — never both. */
+          if (dispState.headphones) active[dispState.headphones === 2 ? "headphones-kopf" : "headphones"] = true;
           STACK.forEach(function (part) {
             /* Superman never renders a top — his suit is the pose.
                The selection itself stays untouched in the state. */
@@ -3388,16 +3542,19 @@
           });
           extraBtns.forEach(function (x) {
             x.btn.setAttribute("aria-pressed", state[x.part] ? "true" : "false");
+            /* The Headphones button names its current stop in the
+               cycle, so the three states stay readable. */
+            if (x.part === "headphones") {
+              x.btn.innerHTML = iconSvg("headphones") + (state.headphones === 2 ? "Headphones · Head" : state.headphones === 1 ? "Headphones · Neck" : "Headphones");
+            }
           });
-          /* The pistol toggle only works where its layer file exists
-             for the current style + pose; everywhere else it waits,
-             disabled, for its asset. */
+          /* The pistol toggle works in every style + pose — its
+             layer file exists everywhere now, so it never disables;
+             the pressed state follows the real state across pose
+             switches, so it can never show active where it is not. */
           extraBtns.forEach(function (x) {
             if (x.part !== "pistol") return;
             var av = pistolAvailableFor(poseKey);
-            /* Disabled only while OFF where no asset exists — a pistol
-               that is ON can always be switched back off, in any pose,
-               so it can never trap the outfit (or the Hidden Feature). */
             x.btn.disabled = !av && !state.pistol;
             x.btn.title = av ? "" : "Pistol — coming soon for this pose & style";
           });
@@ -3413,7 +3570,7 @@
           } else {
             var worn = [];
             CATS.forEach(function (c) { if (state[c.id] && !(realSup && c.id === "top")) worn.push(PART_NAME[state[c.id]]); });
-            EXTRAS.forEach(function (x) { if (state[x.part]) worn.push(x.name); });
+            EXTRAS.forEach(function (x) { if (state[x.part]) worn.push(x.part === "headphones" && state.headphones === 2 ? "Headphones · On Head" : x.name); });
             lookNameEl.textContent = "Your own mix ✂️";
             status.textContent = worn.length
               ? "Your mix: " + worn.join(" · ") + " — looking sharp, Mailo."
@@ -3442,9 +3599,7 @@
             featureStatus.innerHTML = unlocked
               ? "🎉 FOUND IT! You unlocked the Hidden Feature – welcome to the 3D Mode! 🐊👑"
               : "🐊 There is a HIDDEN 3D MODE on this page.<br />Build the right Mailo … and find it.<br />Inside, the LEGENDARY white crocodile is waiting – if you're lucky. ✨";
-            featureBtn.textContent = unlocked
-              ? "Hidden Feature Buy – CHF 10"
-              : "Buy Normal – CHF 5";
+            featureBtn.textContent = featureLabel();
             if (featureBox) featureBox.classList.toggle("unlocked", unlocked);
             if (featureTeaserImg) {
               var tsrc = unlocked ? "assets/legendary-teaser.webp" : "assets/legendary-teaser-verdeckt.webp";
@@ -3464,7 +3619,7 @@
              never the Look 6 preview figure. */
           var wornAll = [];
           CATS.forEach(function (c) { if (state[c.id] && !(realSup && c.id === "top")) wornAll.push(PART_NAME[state[c.id]]); });
-          EXTRAS.forEach(function (x) { if (state[x.part]) wornAll.push(x.name); });
+          EXTRAS.forEach(function (x) { if (state[x.part]) wornAll.push(x.part === "headphones" && state.headphones === 2 ? "Headphones · On Head" : x.name); });
           window.MailoOutfit = {
             state: JSON.parse(JSON.stringify(state)),
             names: wornAll,
@@ -3498,7 +3653,7 @@
           CATS.forEach(function (c) {
             if (Math.random() < 0.78) { s[c.id] = c.options[Math.floor(Math.random() * c.options.length)].part; any = true; }
           });
-          EXTRAS.forEach(function (x) { if (Math.random() < 0.35) { s[x.part] = true; any = true; } });
+          EXTRAS.forEach(function (x) { if (Math.random() < 0.35) { s[x.part] = x.part === "headphones" ? (Math.random() < 0.5 ? 1 : 2) : true; any = true; } });
           if (!any) s.cap = "cap-1";
           state = s;
           apply(true);
@@ -3510,6 +3665,13 @@
         });
 
         apply(false);
+
+        /* The cat (section 5c) borrows the shared status line
+           (#duStatus) while she is the editing target. Whenever the
+           target switches back to Mailo — cat toggled off or Mailo
+           tapped — she fires this event, and Mailo's own status
+           render takes the line over again. */
+        document.addEventListener("mailo-status-restore", function () { apply(false); });
       })();
     </script>
 
@@ -3687,7 +3849,7 @@
         toggleBtn.className = "du-btn";
         toggleBtn.id = "duCatToggle";
         toggleBtn.setAttribute("aria-pressed", "false");
-        toggleBtn.innerHTML = iconSvg("cat") + "The Cat";
+        toggleBtn.innerHTML = iconSvg("cat") + "Cat / Muggeli";
         toggleRow.appendChild(toggleBtn);
         var editLabel = document.createElement("p");
         editLabel.className = "du-editing-label";
@@ -3848,6 +4010,9 @@
           mailoStack.classList.toggle("editing", cat.on && !editingCat);
           catStack.classList.toggle("editing", editingCat);
           if (editingCat) updateCatStatus();
+          /* Back on Mailo (cat toggled off or figure switch): the
+             shared status line shows Mailo's mix again, not hers. */
+          else document.dispatchEvent(new CustomEvent("mailo-status-restore"));
         }
         function updateCatStatus() {
           if (!status) return;
@@ -4129,7 +4294,7 @@
                      "shirt-1", "shirt-2", "shirt-3", "shirt-4", "hoodie", "hoodie-up",
                      "chain", "bowtie", "bandana", "watch", "grillz", "joint", "pistol",
                      "glasses-1", "glasses-2", "glasses-3", "glasses-4", "glasses-5",
-                     "headphones",
+                     "headphones", "headphones-kopf",
                      "cap-1", "cap-2", "cap-3", "cap-4", "cap-5"];
         var POSES = [
           { id: "sitznormal", name: "Normales Sitzen" },
@@ -4465,11 +4630,23 @@
         }
         function outfit() { return window.MailoOutfit || { state: {}, names: [] }; }
         /* Pistol availability + hind-shoe rule (mirrors Step 1):
-           the pistol layer exists today only for Normal +
-           Normales Sitzen; sitznormal's shoe layers already sit on
-           the hind paws only, other poses would use "<shoe>-hind"
-           files once produced. */
-        function pistolAvailableFor(st, key) { return st !== "anime" && key === "sitznormal"; }
+           the pistol layer now exists for every style + pose;
+           sitznormal's shoe layers already sit on
+           the hind paws only, other poses use "<shoe>-hind" variant
+           files once produced. HIND_VARIANTS is the registry of the
+           variants that actually exist as files — today none have
+           been produced, so the swap stays off and no layer ever
+           points at a missing file (a runtime probe would only
+           trade that for 404 requests). When a variant is produced,
+           register it here ("style|pose|part") and the rule uses
+           it in Step 1, the preview, the cart and the download.
+           Step 1's stage builder consults the same registry through
+           window.__hindVariantOk. */
+        function pistolAvailableFor(st, key) { return true; }
+        var HIND_VARIANTS = {};
+        window.__hindVariantOk = function (st, key, part) {
+          return !!HIND_VARIANTS[st + "|" + key + "|" + part];
+        };
         var HIND_SHOES_READY = { sitznormal: true };
         function activeParts(state, forPose, st) {
           var act = {};
@@ -4477,11 +4654,16 @@
           if (state.glasses) act[state.glasses] = true;
           if (state.top && forPose !== "superman") act[state.top] = true;
           if (state.shoes) act[state.shoes] = true;
-          ["watch", "chain", "grillz", "joint", "bowtie", "headphones", "bandana"].forEach(function (k) { if (state[k]) act[k] = true; });
+          ["watch", "chain", "grillz", "joint", "bowtie", "bandana"].forEach(function (k) { if (state[k]) act[k] = true; });
+          /* Headphones cycle (Step 1): 1 = around the neck
+             (part-headphones), 2 = on the head (part-headphones-kopf). */
+          if (state.headphones) act[state.headphones === 2 ? "headphones-kopf" : "headphones"] = true;
           if (state.pistol && pistolAvailableFor(st, forPose)) {
             act.pistol = true;
-            /* Pistol in the front paws: front shoes drop, hind stay. */
-            if (state.shoes && !HIND_SHOES_READY[forPose]) {
+            /* Pistol in the front paws: front shoes drop, hind stay —
+               via the "<shoe>-hind" variant, but only where that
+               variant file actually exists (registry above). */
+            if (state.shoes && !HIND_SHOES_READY[forPose] && window.__hindVariantOk(st, forPose, state.shoes)) {
               delete act[state.shoes];
               act[state.shoes + "-hind"] = true;
             }
@@ -4760,6 +4942,12 @@
           document.getElementById("setBlurVal").textContent = "0px";
           document.getElementById("setZoom").value = "100";
           document.getElementById("setZoomVal").textContent = "100%";
+          /* The cat's placement resets too: standard size, standard
+             spot — and the size slider follows whichever figure is
+             selected afterwards. */
+          catPlace = { size: 0.62, fx: null, fy: null };
+          applyCatStyle();
+          syncSizeSlider();
           renderStudio();
         });
 
@@ -5421,14 +5609,13 @@
           void fab.offsetWidth;
           fab.classList.add("bump");
           showToast("Combination added to the cart · " + money(PRICE) + " 🛒");
-          openCart();
         });
 
         checkoutBtn.addEventListener("click", function () {
           if (!cart.length) return;
           noteEl.classList.add("flash");
           setTimeout(function () { noteEl.classList.remove("flash"); }, 1400);
-          showToast("Stripe checkout opens today around 13:00 — your wallpaper downloads are on each item in the cart 👇");
+          showToast("Secure checkout via Stripe — coming soon — your wallpaper downloads are on each item in the cart 👇");
           deliveryEl.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
         });
 
@@ -7530,24 +7717,33 @@
            nirgends auf der Seite geladen – fehlt sie, bricht nichts.
            ============================================================ */
         var PREMIUM_PHOTO_URL = "assets/premium-foto-superman-kroko-gold.jpg";
+        /* Legendary-Foto der Note 9 (Kroko nur mit Goldkette + Sonnen-
+           brille, reduziertes Gold-Set) – wird bei gewürfelter Note 9
+           statt des Premium-Fotos (Note 10, komplettes Gold-Set) als
+           Download angeboten (siehe showCard). */
+        var LEGENDARY_9_PHOTO_URL = "assets/karten/duo-legendary-9.jpg";
 
         /* ============================================================
            GEGRADETE SAMMELKARTEN (Slab-Stil) nach jeder Enthüllung:
            Pro Tier eine NOTEN-MAP – bei der Enthüllung wird die Note
-           gewürfelt: NORMAL-Tiere (Elefant, normales Kroko) gleich-
-           verteilt 5/6/7, EPISCHE Tiere (Tiger, Pony) gleichverteilt
-           8/9, LEGENDARY fix 10 (kein Würfel). Die Note steht nur auf
-           der Karte selbst, nicht im Badge oder übrigen Text.
+           gleichverteilt innerhalb des Tier-Bandes gewürfelt (Boss
+           24.12.2026 14:56/14:59): NORMAL-Tiere (Elefant, normales
+           Kroko) 4/5/6, EPISCHE Tiere (Tiger, Pony) 7/8, LEGENDARY
+           9/10. Die Note folgt der Accessoire-Leiter des Fotos:
+           NORMAL 4 = 0 Accessoires, 5 = 1, 6 = 2+; EPISCH 7 = 1,
+           8 = 2+; LEGENDARY 9 = Kroko mit nur 1–2 Gold-Accessoires,
+           10 = komplettes Gold-Set. Die Note steht nur auf der Karte
+           selbst, nicht im Badge oder übrigen Text.
            Der Container wird NUR eingeblendet, wenn das jeweilige Bild
            erfolgreich lädt – eine fehlende Datei bricht nichts und
            wird nirgends sonst auf der Seite referenziert.
            ============================================================ */
         var CARD_IMAGES = {
-          "kroko-legendary": { 10: "assets/karten/karte-legendary-10.jpg" },
-          "tiger": { 8: "assets/karten/karte-tiger-8.jpg", 9: "assets/karten/karte-tiger-9.jpg" },
-          "pony": { 8: "assets/karten/karte-pony-8.jpg", 9: "assets/karten/karte-pony-9.jpg" },
-          "elefant": { 5: "assets/karten/karte-elefant-5.jpg", 6: "assets/karten/karte-elefant-6.jpg", 7: "assets/karten/karte-elefant-7.jpg" },
-          "kroko-normal": { 5: "assets/karten/karte-kroko-normal-5.jpg", 6: "assets/karten/karte-kroko-normal-6.jpg", 7: "assets/karten/karte-kroko-normal-7.jpg" }
+          "kroko-legendary": { 9: "assets/karten/karte-legendary-9.jpg", 10: "assets/karten/karte-legendary-10.jpg" },
+          "tiger": { 7: "assets/karten/karte-tiger-7.jpg", 8: "assets/karten/karte-tiger-8.jpg" },
+          "pony": { 7: "assets/karten/karte-pony-7.jpg", 8: "assets/karten/karte-pony-8.jpg" },
+          "elefant": { 4: "assets/karten/karte-elefant-4.jpg", 5: "assets/karten/karte-elefant-5.jpg", 6: "assets/karten/karte-elefant-6.jpg" },
+          "kroko-normal": { 4: "assets/karten/karte-kroko-normal-4.jpg", 5: "assets/karten/karte-kroko-normal-5.jpg", 6: "assets/karten/karte-kroko-normal-6.jpg" }
         };
 
         /* Freischalt-Zustand (live aus Schritt 1): entscheidet nur noch,
@@ -7569,6 +7765,9 @@
         var rubPageEl = document.getElementById("rubPage");
         var rubModeChip = document.getElementById("rubModeChip");
         var rubStage2Wrap = document.getElementById("rubStage2Wrap");
+        /* Modus der aktuell geöffneten Rubbel-Seite – u. a. für das
+           Katzen-Modul (Ziehung + Aktivierungs-Angebot) gemerkt. */
+        var rubPageMode = "normal";
         function openRubPage(mode) {
           /* Zahlungsschritt (später): hier Checkout einfügen und erst
              bei Erfolg showRubPage(mode) aufrufen. */
@@ -7576,6 +7775,7 @@
         }
         function showRubPage(mode) {
           if (!rubPageEl) return;
+          rubPageMode = mode;
           rubPageEl.hidden = false;
           document.body.style.overflow = "hidden";
           if (rubModeChip) {
@@ -7713,13 +7913,24 @@
         var cardDlEl = document.getElementById("cardDl");
         function showCard(animalId) {
           var grades = CARD_IMAGES[animalId];
-          if (!grades || !cardEl || !cardImgEl) return;
+          if (!grades || !cardEl || !cardImgEl) return null;
           /* Noten-Würfel: gleichverteilt aus den Noten des Tiers
-             (NORMAL 5/6/7, EPISCH 8/9, LEGENDARY fix 10). */
+             (NORMAL 4/5/6, EPISCH 7/8, LEGENDARY 9/10). Die
+             gewürfelte Note geht an den Karten-Foto-Editor zurück,
+             damit Foto + Cutout exakt zur Karte passen. */
           var keys = Object.keys(grades);
           var grade = keys[Math.floor(Math.random() * keys.length)];
           var url = grades[grade];
-          if (!url) return;
+          if (!url) return null;
+          /* Legendary: Der Foto-Download (#premiumDl, von
+             revealLegendary eingeblendet) folgt der gewürfelten
+             Note – Note 10 = Premium-Foto (komplettes Gold-Set),
+             Note 9 = reduziertes Legendary-Foto (nur Kette +
+             Sonnenbrille). */
+          if (animalId === "kroko-legendary" && premiumDlEl) {
+            premiumDlEl.href = (String(grade) === "9") ? LEGENDARY_9_PHOTO_URL : PREMIUM_PHOTO_URL;
+            premiumDlEl.hidden = false;
+          }
           var probe = new Image();
           probe.onload = function () {
             cardImgEl.src = url;
@@ -7728,6 +7939,7 @@
           };
           probe.onerror = function () { /* Karte noch nicht produziert: still ausblenden */ };
           probe.src = url;
+          return grade;
         }
 
         /* ============================================================
@@ -7739,11 +7951,28 @@
            und das reine Wallpaper ohne Karten-Umrandung (#wallDl).
            Der Editor erscheint nur, wenn das Figuren-Cutout des
            enthüllten Tiers erfolgreich lädt – sonst bleibt er still
-           versteckt und nichts bricht. Legendary läuft über dieselbe
-           Logik (Premium-Foto + premium-cutout.png).
+           versteckt und nichts bricht. Foto und Cutout kommen aus
+           den NOTEN-Maps unten: Der Editor nutzt Foto + Cutout DER
+           GEWÜRFELTEN NOTE (von showCard zurückgegeben), damit das
+           Foto im Editor exakt zur gezeigten Karte passt. Legendary:
+           Note 9 = duo-legendary-9.jpg + eigenes Cutout
+           (duo-legendary-9-cutout.png), Note 10 = Premium-Foto +
+           premium-cutout.png.
            ============================================================ */
-        var CARD_CUTOUTS = { "kroko-legendary": "assets/karten/premium-cutout.png", "tiger": "assets/karten/duo-tiger-cutout.png", "pony": "assets/karten/duo-pony-cutout.png", "elefant": "assets/karten/duo-elefant-cutout.png", "kroko-normal": "assets/karten/duo-kroko-normal-cutout.png" };
-        var CARD_PHOTOS = { "kroko-legendary": "assets/premium-foto-superman-kroko-gold.jpg", "tiger": "assets/karten/duo-tiger.jpg", "pony": "assets/karten/duo-pony.jpg", "elefant": "assets/karten/duo-elefant.jpg", "kroko-normal": "assets/karten/duo-kroko-normal.jpg" };
+        var CARD_CUTOUTS = {
+          "kroko-legendary": { 9: "assets/karten/duo-legendary-9-cutout.png", 10: "assets/karten/premium-cutout.png" },
+          "tiger": { 7: "assets/karten/duo-tiger-7-cutout.png", 8: "assets/karten/duo-tiger-8-cutout.png" },
+          "pony": { 7: "assets/karten/duo-pony-7-cutout.png", 8: "assets/karten/duo-pony-8-cutout.png" },
+          "elefant": { 4: "assets/karten/duo-elefant-4-cutout.png", 5: "assets/karten/duo-elefant-5-cutout.png", 6: "assets/karten/duo-elefant-6-cutout.png" },
+          "kroko-normal": { 4: "assets/karten/duo-kroko-normal-4-cutout.png", 5: "assets/karten/duo-kroko-normal-5-cutout.png", 6: "assets/karten/duo-kroko-normal-6-cutout.png" }
+        };
+        var CARD_PHOTOS = {
+          "kroko-legendary": { 9: "assets/karten/duo-legendary-9.jpg", 10: "assets/premium-foto-superman-kroko-gold.jpg" },
+          "tiger": { 7: "assets/karten/duo-tiger-7.jpg", 8: "assets/karten/duo-tiger-8.jpg" },
+          "pony": { 7: "assets/karten/duo-pony-7.jpg", 8: "assets/karten/duo-pony-8.jpg" },
+          "elefant": { 4: "assets/karten/duo-elefant-4.jpg", 5: "assets/karten/duo-elefant-5.jpg", 6: "assets/karten/duo-elefant-6.jpg" },
+          "kroko-normal": { 4: "assets/karten/duo-kroko-normal-4.jpg", 5: "assets/karten/duo-kroko-normal-5.jpg", 6: "assets/karten/duo-kroko-normal-6.jpg" }
+        };
         var CARD_TRIO = { "kroko-legendary": null, "tiger": null, "pony": null, "elefant": null, "kroko-normal": null };  /* Katzen-Trio-Fotos existieren noch nicht; später pro Tier hier eintragen. */
         var cardEditorEl = document.getElementById("cardEditor");
         var cardCanvas = document.getElementById("cardPhotoCanvas");
@@ -7752,7 +7981,7 @@
         var cbgThumbsEl = document.getElementById("cbgThumbs");
         var wallDlEl = document.getElementById("wallDl");
         var cbgOriginalBtn = document.getElementById("cbgOriginal");
-        var ceAnimal = null, cePhoto = null, ceCutout = null, ceBg = null, ceBgSrc = null, ceCat = "mailobg", ceUrl = null, ceSetsReady = false;
+        var ceAnimal = null, ceGrade = null, cePhoto = null, ceCutout = null, ceBg = null, ceBgSrc = null, ceCat = "mailobg", ceUrl = null, ceSetsReady = false;
         /* Dieselben 23 Sets wie im Stage-Wähler (gleiche IDs/Labels),
            eigener Zustand – der Stage-Wähler bleibt unberührt. */
         var CBG_SETS = [
@@ -7778,16 +8007,43 @@
           if (!cardCanvas || !cePhoto) return;
           var ctx = cardCanvas.getContext("2d");
           ctx.clearRect(0, 0, cardCanvas.width, cardCanvas.height);
-          if (!ceBg) { ceDrawCover(ctx, cePhoto, cardCanvas.width, cardCanvas.height); return; }
+          if (!ceBg) { ceDrawCover(ctx, cePhoto, cardCanvas.width, cardCanvas.height); drawSlabMock(); return; }
           ceDrawCover(ctx, ceBg, cardCanvas.width, cardCanvas.height);
           if (ceCutout) ceDrawCover(ctx, ceCutout, cardCanvas.width, cardCanvas.height);
+          drawSlabMock();
+        }
+        /* Dieselbe Komposition noch einmal im Karten-Kontext: das
+           Slab-Mockup der gewürfelten Karte mit dem aktuell
+           getauschten Foto im Foto-Fenster eingesetzt, damit der
+           Besucher das Ergebnis IN der Karte sieht. Das Foto-Fenster
+           der produzierten Karten (1080×1920) liegt bei x 90, y 280,
+           w 900, h 1588 (an mehreren Karten vermessen). Rein
+           Vorschau — Karte und Downloads bleiben unverändert. */
+        var cardSlabCanvas = document.getElementById("cardSlabCanvas");
+        var ceCardImg = null;
+        function drawSlabMock() {
+          if (!cardSlabCanvas || !ceCardImg || !cardCanvas) return;
+          var ctx = cardSlabCanvas.getContext("2d");
+          ctx.clearRect(0, 0, cardSlabCanvas.width, cardSlabCanvas.height);
+          ctx.drawImage(ceCardImg, 0, 0, cardSlabCanvas.width, cardSlabCanvas.height);
+          var wx = 90 / 1080 * cardSlabCanvas.width, wy = 280 / 1920 * cardSlabCanvas.height;
+          var ww = 900 / 1080 * cardSlabCanvas.width, wh = 1588 / 1920 * cardSlabCanvas.height;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(wx, wy, ww, wh);
+          ctx.clip();
+          var sc = Math.max(ww / cardCanvas.width, wh / cardCanvas.height);
+          var dw = cardCanvas.width * sc, dh = cardCanvas.height * sc;
+          ctx.drawImage(cardCanvas, wx + (ww - dw) / 2, wy + (wh - dh) / 2, dw, dh);
+          ctx.restore();
         }
         function updateWallDl() {
           if (!wallDlEl || !ceAnimal) return;
           if (ceUrl) { URL.revokeObjectURL(ceUrl); ceUrl = null; }
           if (!ceBg || !ceCutout) {
-            /* Kein Hintergrund gewählt: der Download IST das Original-Foto. */
-            wallDlEl.href = CARD_PHOTOS[ceAnimal] || "#";
+            /* Kein Hintergrund gewählt: der Download IST das
+               Original-Foto – und zwar das der gewürfelten Note. */
+            wallDlEl.href = (CARD_PHOTOS[ceAnimal] && CARD_PHOTOS[ceAnimal][ceGrade]) || "#";
             wallDlEl.download = "";
             return;
           }
@@ -7797,13 +8053,13 @@
           ceDrawCover(ctx, ceBg, 1080, 1920);
           ceDrawCover(ctx, ceCutout, 1080, 1920);
           if (c.toBlob) {
-            var forAnimal = ceAnimal;
+            var forAnimal = ceAnimal, forGrade = ceGrade;
             c.toBlob(function (blob) {
               if (!blob || ceAnimal !== forAnimal) return;
               if (ceUrl) URL.revokeObjectURL(ceUrl);
               ceUrl = URL.createObjectURL(blob);
               wallDlEl.href = ceUrl;
-              wallDlEl.download = "epic-voyage-wallpaper-" + forAnimal + ".jpg";
+              wallDlEl.download = "epic-voyage-wallpaper-" + forAnimal + "-" + forGrade + ".jpg";
             }, "image/jpeg", 0.92);
           }
         }
@@ -7874,13 +8130,25 @@
           updateWallDl();
           ceMarkThumbs();
         });
-        function initCardEditor(animalId) {
+        function initCardEditor(animalId, grade) {
           ceAnimal = animalId;
+          ceGrade = grade;
           cePhoto = null; ceCutout = null; ceBg = null; ceBgSrc = null;
+          ceCardImg = null;
           if (ceUrl) { URL.revokeObjectURL(ceUrl); ceUrl = null; }
           if (!cardEditorEl) return;
           cardEditorEl.hidden = true;
-          var photoUrl = CARD_PHOTOS[animalId], cutUrl = CARD_CUTOUTS[animalId];
+          /* Das Kartenbild der gewürfelten Note fürs Slab-Mockup. */
+          var cardMap = CARD_IMAGES[animalId];
+          var cardUrl = cardMap ? cardMap[grade] : null;
+          if (cardUrl) {
+            var cardImg = new Image();
+            cardImg.onload = function () { ceCardImg = cardImg; drawCardPhoto(); };
+            cardImg.src = cardUrl;
+          }
+          /* Foto + Cutout DER GEWÜRFELTEN NOTE aus den Noten-Maps. */
+          var photoMap = CARD_PHOTOS[animalId], cutMap = CARD_CUTOUTS[animalId];
+          var photoUrl = photoMap ? photoMap[grade] : null, cutUrl = cutMap ? cutMap[grade] : null;
           if (!photoUrl || !cutUrl) return;
           var photoImg = new Image(), cutImg = new Image();
           photoImg.onload = function () { cePhoto = photoImg; drawCardPhoto(); };
@@ -7904,13 +8172,21 @@
           if (cardEl) cardEl.hidden = true;
           if (animalId === "kroko-legendary") revealLegendary();
           else revealFigure(animalId);
-          showCard(animalId);
-          initCardEditor(animalId);
+          var ceGrade = showCard(animalId);
+          initCardEditor(animalId, ceGrade);
+          /* Katzen-Angebot: Nach Mailos Enthüllung darf auch die
+             Katze aktiviert und aufgerubbelt werden (eigenes Modul,
+             Regeln dort: Hidden-Modus immer, Normal-Modus nur mit
+             hinzugefügter Katze). */
+          if (window.__catRubOffer) window.__catRubOffer(rubPageMode);
           setTimeout(function () {
             revealEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
           }, 350);
         };
         window.__rubHideReveal = function () {
+          /* Auch die Katze zurücksetzen: Sie muss danach erneut über
+             Mailos Enthüllung + ihren Button aktiviert werden. */
+          if (window.__catRubReset) window.__catRubReset();
           revealFig = null;
           if (revealRaf) { cancelAnimationFrame(revealRaf); revealRaf = null; }
           if (revealBannerTimer) { clearTimeout(revealBannerTimer); revealBannerTimer = null; }
@@ -7919,7 +8195,7 @@
           if (premiumDlEl) premiumDlEl.hidden = true;
           if (cardEl) { cardEl.hidden = true; if (cardImgEl) cardImgEl.removeAttribute("src"); }
           if (cardEditorEl) cardEditorEl.hidden = true;
-          ceAnimal = null; cePhoto = null; ceCutout = null; ceBg = null; ceBgSrc = null;
+          ceAnimal = null; ceGrade = null; cePhoto = null; ceCutout = null; ceBg = null; ceBgSrc = null; ceCardImg = null;
           if (ceUrl) { URL.revokeObjectURL(ceUrl); ceUrl = null; }
           if (revealEl) revealEl.hidden = true;
         };
@@ -8133,6 +8409,590 @@
           if (!soundOn) { window.__rubRub(0); }
           else ensureAudio();
         });
+      })();
+    </script>
+    <script>
+      /* ============================================================
+         KATZEN-AUFRUBBELN – eigenständiges Modul auf der Rubbel-Seite.
+         Spiegelt die Stufe-1-Maschinerie für die Katze: zwei Zonen
+         (Kopf / Bauch) mit getrennten Wisch-Zählern und eigenen
+         feinen Detail-Leitern als DOM-Overlays (kein Canvas),
+         scharfer Opacity-Crossfade, Standzeiten wie bei Mailo.
+         Die Mailo-Maschinerie bleibt unberührt; die einzigen
+         Berührungspunkte sind die Glue-Aufrufe __catRubOffer
+         (nach Mailos Enthüllung) und __catRubReset (in
+         __rubHideReveal). KEINE Karte / KEIN Karten-Editor hier.
+         ============================================================ */
+      (function () {
+        "use strict";
+        var stageEl = document.getElementById("catStage");
+        var innerEl = document.getElementById("catStageInner");
+        var morphLayer = document.getElementById("catMorphLayer");
+        var ringEl = document.getElementById("catBrushRing");
+        var statusEl = document.getElementById("catStatus");
+        var wrapEl = document.getElementById("catRubWrap");
+        var btnEl = document.getElementById("catActivateBtn");
+        var revealEl = document.getElementById("catReveal");
+        var revealRigEl = document.getElementById("catRevealRig");
+        var revealBannerEl = document.getElementById("catRevealBanner");
+        var revealStatusEl = document.getElementById("catRevealStatus");
+        if (!stageEl || !innerEl || !morphLayer || !wrapEl || !btnEl) return;
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* Tier → Leiter. Kopf-Stufen: assets/leitern/<ladder>/stage-NN.webp;
+           Bauch: immer 10 Stufen in assets/leitern/<ladder>-rumpf/.
+           holds = Stufen mit langer Standzeit (~1400 ms total). */
+        var CAT_ANIMALS = {
+          "kroko-legendary": { ladder: "katze-weiss",   count: 29, holds: [13, 17] },
+          "kroko-normal":    { ladder: "katze-normal",  count: 27, holds: [12, 15] },
+          "elefant":         { ladder: "katze-elefant", count: 15, holds: [6, 7] },
+          "tiger":           { ladder: "katze-tiger",   count: 14, holds: [5, 6] },
+          "pony":            { ladder: "katze-pony",    count: 13, holds: [5, 6] }
+        };
+        /* Ziehung wie bei Mailo (Gewichte werden normalisiert);
+           im Normal-Pool gibt es KEIN Legendary. */
+        var CAT_POOLS = {
+          hidden: [["kroko-legendary", 2], ["tiger", 14], ["pony", 14], ["kroko-normal", 35], ["elefant", 35]],
+          normal: [["kroko-normal", 35], ["elefant", 35], ["tiger", 14], ["pony", 14]]
+        };
+        var CAT_TORSO_MAX = 10;
+
+        /* Status-Texte der Katzen-Leitern (Kopf + Bauch) und ihre
+           Standzeit-Stufen – 1:1 aus der Engine-Datei
+           leitern/katze-texte.js übernommen. Text-Index = Stufe
+           (1-basiert, über den vorangestellten Leer-Eintrag). */
+                var CAT_LADDER_TEXT = {
+         "weiss": [
+          "Die Stelle reagiert – ein Glanz legt sich über das Fell …",
+          "Der Glanz vertieft sich, das Fell reagiert stärker …",
+          "Der Glanz wird intensiver …",
+          "Die Stelle glüht förmlich …",
+          "Das Fell am Kopf wird dünner, die Haut schimmert durch …",
+          "Das Fell lichtet sich weiter, mehr Haut schimmert durch …",
+          "Das Kopffell wird noch dünner …",
+          "Nur noch ein Hauch Fell am Kopf …",
+          "Die Haut ist sichtbar – der Kopf ist fast kahl, die Ohren sind jetzt Hautohren …",
+          "Die Haut spannt sich – erste Knochen schimmern durch …",
+          "Die Haut wird dünn wie Papier …",
+          "Man sieht den Knochen schon kommen …",
+          "Ein kleiner Knochenfleck an der Stirn – mit haarfeiner Blutspur …",
+          "Der Knochen breitet sich weiter aus …",
+          "Mehr und mehr Schädel liegt frei …",
+          "Der Knochen übernimmt …",
+          "Nur Knochen: der Katzenschädel liegt sauber weiss frei …",
+          "Auf dem Knochen regt sich etwas Neues …",
+          "Erste Ansätze des neuen Materials …",
+          "Erste weiss-creme Schuppen-Knospen an den Knochenrändern …",
+          "Das neue Material wächst weiter …",
+          "Die Verwandlung schreitet fort …",
+          "Die Schuppen bedecken die halbe Schnauze, der Kiefer ist geschuppt …",
+          "Die Form wird immer klarer …",
+          "Der neue Kopf nimmt Gestalt an …",
+          "Der Kopf ist fast voll geschuppt – die Schnauze breit und flach …",
+          "Fast geschafft – die Verwandlung vollendet sich …",
+          "Nur noch ein letzter Schritt …",
+          "Verwandlung komplett: das LEGENDÄRE weisse Krokodil! Reset setzt alles zurück."
+         ],
+         "normal": [
+          "Die Stelle reagiert – ein Glanz legt sich über das Fell …",
+          "Der Glanz vertieft sich, das Fell reagiert stärker …",
+          "Der Glanz wird intensiver …",
+          "Die Stelle glüht förmlich …",
+          "Das Fell am Kopf wird dünner, die Haut schimmert durch …",
+          "Das Fell lichtet sich weiter, mehr Haut schimmert durch …",
+          "Das Kopffell wird noch dünner …",
+          "Nur noch ein Hauch Fell am Kopf …",
+          "Die Haut ist sichtbar – der Kopf ist fast kahl, die Ohren sind jetzt Hautohren …",
+          "Die Haut spannt sich – erste Knochen schimmern durch …",
+          "Die Haut wird dünn wie Papier …",
+          "Ein kleiner Knochenfleck an der Stirn – mit haarfeiner Blutspur …",
+          "Der Knochen breitet sich weiter aus …",
+          "Mehr und mehr Schädel liegt frei …",
+          "Nur Knochen: der Katzenschädel liegt sauber weiss frei …",
+          "Auf dem Knochen regt sich etwas Neues …",
+          "Erste Ansätze des neuen Materials …",
+          "Erste grün-braune Schuppen-Knospen an den Knochenrändern …",
+          "Das neue Material wächst weiter …",
+          "Die Verwandlung schreitet fort …",
+          "Die Schuppen bedecken die halbe Schnauze, der Kiefer ist geschuppt …",
+          "Die Form wird immer klarer …",
+          "Der neue Kopf nimmt Gestalt an …",
+          "Der Kopf ist fast voll geschuppt – die Schnauze breit und flach …",
+          "Fast geschafft – die Verwandlung vollendet sich …",
+          "Nur noch ein letzter Schritt …",
+          "Verwandlung komplett: Die Katze ist ein normales Krokodil! Reset setzt alles zurück."
+         ],
+         "elefant": [
+          "Die Stelle reagiert – ein Glanz legt sich über das Fell …",
+          "Das Fell am Kopf wird dünner, die Haut schimmert durch …",
+          "Das Fell lichtet sich weiter, mehr Haut schimmert durch …",
+          "Die Haut ist sichtbar – der Kopf ist fast kahl, die Ohren sind jetzt Hautohren …",
+          "Die Haut spannt sich – erste Knochen schimmern durch …",
+          "Ein kleiner Knochenfleck an der Stirn – mit haarfeiner Blutspur …",
+          "Nur Knochen: der Katzenschädel liegt sauber weiss frei …",
+          "Auf dem Knochen regt sich etwas Neues …",
+          "Erste graue Elefantenhaut-Knospen auf dem Stirnknochen, ein winziger Rüsselansatz …",
+          "Das neue Material wächst weiter …",
+          "Graue Haut wächst, der Rüssel wird länger, die Ohren beginnen sich zu runden …",
+          "Die Form wird immer klarer …",
+          "Der Elefantenkopf ist fast da – langer Rüssel, grosse runde Ohren, winzige Stosszähne …",
+          "Fast geschafft – die Verwandlung vollendet sich …",
+          "Verwandlung komplett: Die Katze ist ein Elefant! Reset setzt alles zurück."
+         ],
+         "tiger": [
+          "Die Stelle reagiert – ein Glanz legt sich über das Fell …",
+          "Das Fell am Kopf wird dünner, die Haut schimmert durch …",
+          "Das Fell lichtet sich weiter, mehr Haut schimmert durch …",
+          "Die Haut ist sichtbar – der Kopf ist fast kahl, die Ohren sind jetzt Hautohren …",
+          "Ein kleiner Knochenfleck an der Stirn – mit haarfeiner Blutspur …",
+          "Nur Knochen: der Katzenschädel liegt sauber weiss frei …",
+          "Auf dem Knochen regt sich etwas Neues …",
+          "Ein feiner Orange-Schimmer und erste Streifen-Schatten auf dem Knochen …",
+          "Das neue Material wächst weiter …",
+          "Orangenes Tigerfell wächst über die Hälfte des Schädels, die Streifen werden klarer …",
+          "Die Form wird immer klarer …",
+          "Der Tigerkopf ist fast voll da – breite Schnauze, rosa Nase, runde Ohren …",
+          "Fast geschafft – die Verwandlung vollendet sich …",
+          "Verwandlung komplett: Die Katze ist ein Tiger! Reset setzt alles zurück."
+         ],
+         "pony": [
+          "Die Stelle reagiert – ein Glanz legt sich über das Fell …",
+          "Das Fell am Kopf wird dünner, die Haut schimmert durch …",
+          "Das Fell lichtet sich weiter, mehr Haut schimmert durch …",
+          "Die Haut ist sichtbar – der Kopf ist fast kahl, die Ohren sind jetzt Hautohren …",
+          "Ein kleiner Knochenfleck an der Stirn – mit haarfeiner Blutspur …",
+          "Nur Knochen: der Katzenschädel liegt sauber weiss frei …",
+          "Auf dem Knochen regt sich etwas Neues …",
+          "Die Schnauze beginnt sich über dem Knochen zu verlängern, die Ohrenspitzen formen sich …",
+          "Das neue Material wächst weiter …",
+          "Die Schnauze ist halb verlängert, die Nüstern angedeutet, ein Mähnenansatz am Hals …",
+          "Der Ponykopf ist fast da – lange Schnauze, spitze Ohren, Mähne …",
+          "Fast geschafft – die Verwandlung vollendet sich …",
+          "Verwandlung komplett: Die Katze ist ein Pony! Reset setzt alles zurück."
+         ]
+        };
+        var CAT_TORSO_TEXTS = {
+         "weiss": [
+          "Am Bauch reagiert die Stelle – ein Glanz legt sich über das Fell …",
+          "Das Bauchfell wird dünner und legt sich flach an …",
+          "Das Fell ist fast weg – die Haut schimmert am Bauch durch …",
+          "Glatte Haut am Bauch – das Fell ist hier weg …",
+          "Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …",
+          "Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …",
+          "Erste weisse Schuppen-Platten wachsen über die Rippen …",
+          "Die creme-weissen Bauchplatten breiten sich aus …",
+          "Die Kroko-Bauchplatten sind fast komplett …",
+          "Verwandlung komplett: der Bauch des legendären weissen Krokodils!"
+         ],
+         "normal": [
+          "Am Bauch reagiert die Stelle – ein Glanz legt sich über das Fell …",
+          "Das Bauchfell wird dünner und legt sich flach an …",
+          "Das Fell ist fast weg – die Haut schimmert am Bauch durch …",
+          "Glatte Haut am Bauch – das Fell ist hier weg …",
+          "Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …",
+          "Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …",
+          "Erste grün-braune Schuppen-Platten wachsen über die Rippen …",
+          "Die Kroko-Bauchplatten breiten sich aus …",
+          "Die Bauchplatten sind fast komplett …",
+          "Verwandlung komplett: der Bauch eines normalen Krokodils!"
+         ],
+         "elefant": [
+          "Am Bauch reagiert die Stelle – ein Glanz legt sich über das Fell …",
+          "Das Bauchfell wird dünner und legt sich flach an …",
+          "Das Fell ist fast weg – die Haut schimmert am Bauch durch …",
+          "Glatte Haut am Bauch – das Fell ist hier weg …",
+          "Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …",
+          "Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …",
+          "Erste graue Elefantenhaut wächst über die Rippen …",
+          "Die graue Haut mit feinen Falten breitet sich aus …",
+          "Die Elefantenhaut ist fast komplett …",
+          "Verwandlung komplett: ein Elefantenbauch!"
+         ],
+         "tiger": [
+          "Am Bauch reagiert die Stelle – ein Glanz legt sich über das Fell …",
+          "Das Bauchfell wird dünner und legt sich flach an …",
+          "Das Fell ist fast weg – die Haut schimmert am Bauch durch …",
+          "Glatte Haut am Bauch – das Fell ist hier weg …",
+          "Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …",
+          "Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …",
+          "Erste orange Streifen wachsen über die Rippen …",
+          "Das Tigerfell breitet sich über den Bauch aus …",
+          "Die Streifen sind fast komplett …",
+          "Verwandlung komplett: ein Tigerbauch mit vollen Streifen!"
+         ],
+         "pony": [
+          "Am Bauch reagiert die Stelle – ein Glanz legt sich über das Fell …",
+          "Das Bauchfell wird dünner und legt sich flach an …",
+          "Das Fell ist fast weg – die Haut schimmert am Bauch durch …",
+          "Glatte Haut am Bauch – das Fell ist hier weg …",
+          "Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …",
+          "Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …",
+          "Erstes braunes Ponyfell wächst über die Rippen …",
+          "Das Ponyfell mit hellem Bauchfleck breitet sich aus …",
+          "Das Fell ist fast komplett …",
+          "Verwandlung komplett: ein Ponybauch!"
+         ]
+        };
+        var CAT_HOLDS = {"weiss": [13, 17], "normal": [12, 15], "elefant": [6, 7], "tiger": [5, 6], "pony": [5, 6]};
+
+        /* ---------- Mechanik (wie Mailo Stufe 1) ----------
+           PASSLEN = 56 interne px bei 540×960-Referenz; die gemessene
+           Pointer-Distanz wird auf die Stage-Anzeigebreite normiert
+           (dist × 540 / rect.width – im evInternal über die interne
+           Koordinate bereits enthalten). Schwelle für Stufe n =
+           n × 0,55 Wischzüge. Nächste Stufe blendet proportional bis
+           Opacity 0,5 vor; beim Überschreiten scharfer Crossfade
+           (700 ms, easeOutCubic) auf 1. Stufen-Dauer total: holds
+           1400 ms, alle anderen 800 ms; während einer laufenden
+           Stufe startet keine neue. */
+        var PASSLEN = 56, CAT_FADE = 700;
+        var offerMode = "normal";
+        var catAnimal = null, catCfg = null;
+        var headEls = [null], bodyEls = [null];
+        var headText = [""], bodyText = [""];
+        var headDur = [0], bodyDur = [0];
+        var headStage = 0, bodyStage = 0;
+        var headAnim = null, bodyAnim = null;
+        var headTravel = 0, bodyTravel = 0;
+        var catRevealed = false;
+        var rafId = null;
+        var rigFig = null, rigEls = {}, rigRaf = null, bannerTimer = null;
+
+        function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+        function pad2(n) { return (n < 10 ? "0" : "") + n; }
+        function setStatus(t) { if (statusEl) statusEl.textContent = t; }
+        function threshold(s) { return s * 0.55; }
+
+        function drawCatAnimal(mode) {
+          var pool = CAT_POOLS[mode] || CAT_POOLS.normal;
+          var total = 0, i;
+          for (i = 0; i < pool.length; i++) total += pool[i][1];
+          var roll = Math.random() * total, acc = 0;
+          for (i = 0; i < pool.length; i++) {
+            acc += pool[i][1];
+            if (roll < acc) return pool[i][0];
+          }
+          return pool[pool.length - 1][0];
+        }
+
+        /* Leiter aufbauen: zuerst alle Kopf-Stufen, danach alle
+           Bauch-Stufen als gestapelte <img> in #catMorphLayer. */
+        function buildLadder(animalId) {
+          catAnimal = animalId;
+          catCfg = CAT_ANIMALS[animalId];
+          var key = catCfg.ladder.replace(/^katze-/, "");
+          headText = [""].concat(CAT_LADDER_TEXT[key] || []);
+          bodyText = [""].concat(CAT_TORSO_TEXTS[key] || []);
+          var holds = (typeof CAT_HOLDS !== "undefined" && CAT_HOLDS[key]) || catCfg.holds;
+          var s, t;
+          headDur = [0];
+          for (s = 1; s <= catCfg.count; s++) headDur.push(holds.indexOf(s) >= 0 ? 1400 : 800);
+          bodyDur = [0];
+          for (t = 1; t <= CAT_TORSO_MAX; t++) bodyDur.push(holds.indexOf(t) >= 0 ? 1400 : 800);
+          morphLayer.innerHTML = "";
+          headEls = [null]; bodyEls = [null];
+          var i, im;
+          for (i = 1; i <= catCfg.count; i++) {
+            im = document.createElement("img");
+            im.src = "assets/leitern/" + catCfg.ladder + "/stage-" + pad2(i) + ".webp";
+            im.alt = "";
+            im.setAttribute("aria-hidden", "true");
+            morphLayer.appendChild(im);
+            headEls.push(im);
+          }
+          for (i = 1; i <= CAT_TORSO_MAX; i++) {
+            im = document.createElement("img");
+            im.src = "assets/leitern/" + catCfg.ladder + "-rumpf/stage-" + pad2(i) + ".webp";
+            im.alt = "";
+            im.setAttribute("aria-hidden", "true");
+            morphLayer.appendChild(im);
+            bodyEls.push(im);
+          }
+          headStage = 0; bodyStage = 0;
+          headAnim = null; bodyAnim = null;
+          headTravel = 0; bodyTravel = 0;
+          catRevealed = false;
+        }
+
+        /* ---------- Zonen-Zugriff (head / body) ---------- */
+        function zStage(z) { return z === "head" ? headStage : bodyStage; }
+        function zSetStage(z, v) { if (z === "head") headStage = v; else bodyStage = v; }
+        function zAnim(z) { return z === "head" ? headAnim : bodyAnim; }
+        function zSetAnim(z, v) { if (z === "head") headAnim = v; else bodyAnim = v; }
+        function zTravel(z) { return z === "head" ? headTravel : bodyTravel; }
+        function zEls(z) { return z === "head" ? headEls : bodyEls; }
+        function zText(z) { return z === "head" ? headText : bodyText; }
+        function zDur(z) { return z === "head" ? headDur : bodyDur; }
+        function zMax(z) { return z === "head" ? (catCfg ? catCfg.count : 0) : CAT_TORSO_MAX; }
+
+        function startStage(z, s) {
+          if (window.__rubVibe) window.__rubVibe(14);
+          if (window.__rubChime) window.__rubChime("step");
+          var el = zEls(z)[s];
+          var from = parseFloat(el.style.opacity) || 0;
+          zSetAnim(z, { stage: s, t0: performance.now(), from: from });
+          el.style.display = "block";
+          el.style.opacity = from;
+          setStatus(zText(z)[s]);
+          kick();
+        }
+        function maybeAdvance(z) {
+          if (zAnim(z) || zStage(z) >= zMax(z)) return false;
+          var passes = zTravel(z) / PASSLEN;
+          var next = zStage(z) + 1;
+          if (passes >= threshold(next)) { startStage(z, next); return true; }
+          /* Sichtbarer Teil-Fortschritt: nächste Stufe proportional
+             bis Opacity 0,5 vorblenden. */
+          var prevT = threshold(zStage(z)), nextT = threshold(next);
+          var frac = nextT > prevT ? clamp((passes - prevT) / (nextT - prevT), 0, 1) : 0;
+          var el = zEls(z)[next];
+          if (el) {
+            el.style.display = "block";
+            el.style.opacity = frac * 0.5;
+          }
+          return false;
+        }
+        function stageProgress(z) {
+          var anim = zAnim(z);
+          if (!anim) return;
+          var el = performance.now() - anim.t0;
+          var fp = clamp(el / CAT_FADE, 0, 1);
+          var ease = 1 - Math.pow(1 - fp, 3); /* easeOutCubic wie bei Mailo */
+          var from = anim.from || 0;
+          zEls(z)[anim.stage].style.opacity = from + (1 - from) * ease;
+          if (el >= zDur(z)[anim.stage]) {
+            var s = anim.stage;
+            zSetAnim(z, null);
+            zSetStage(z, s);
+            zEls(z)[s].style.opacity = 1;
+            if (s >= zMax(z)) {
+              /* Enthüllung: Die andere Zone springt auf den Endstand. */
+              jumpZoneToFinal(z === "head" ? "body" : "head");
+              setStatus(zText(z)[s]);
+              if (window.__rubVibe) window.__rubVibe([30, 40, 30]);
+              if (window.__rubChime) window.__rubChime("transform");
+              fireCatReveal();
+            } else if (!maybeAdvance(z)) {
+              setStatus(zText(z)[s] + (z === "head"
+                ? " Weiter über ihren Kopf wischen …"
+                : " Weiter über ihren Bauch wischen …"));
+            }
+          }
+        }
+        function jumpZoneToFinal(z) {
+          zSetAnim(z, null);
+          var els = zEls(z), max = zMax(z);
+          for (var s = 1; s <= max; s++) {
+            if (!els[s]) continue;
+            els[s].style.display = "block";
+            els[s].style.opacity = 1;
+          }
+          zSetStage(z, max);
+        }
+        function loop() {
+          if (headAnim) stageProgress("head");
+          if (bodyAnim) stageProgress("body");
+          if (headAnim || bodyAnim) rafId = requestAnimationFrame(loop);
+          else rafId = null;
+        }
+        function kick() { if (!rafId) rafId = requestAnimationFrame(loop); }
+
+        /* ---------- Eingabe: Zonen-Erkennung, Ring, Warp ----------
+           Die Figur steht in der Stage-Box bei x 0,196–0,798 und
+           y 0,476–0,959 (Fractions). Ausserhalb: keine Zählung, nur
+           Ring/Warp-Feedback. Innerhalb: ry_fig < 0,58 → Kopf,
+           sonst Bauch. Interne Referenz 540×960. */
+        var rect = null, pointerDown = false;
+        var lastX = 0, lastY = 0, lastDx = 0, lastDy = 0;
+        function cacheRect() { rect = stageEl.getBoundingClientRect(); }
+        function zoneAt(ix, iy) {
+          var fx = ix / 540, fy = iy / 960;
+          if (fx < 0.196 || fx > 0.798 || fy < 0.476 || fy > 0.959) return null;
+          var ry = (fy - 0.476) / (0.959 - 0.476);
+          return ry < 0.58 ? "head" : "body";
+        }
+        function applyWarp(ddx, ddy) {
+          var tx = clamp(ddx * 0.35, -7, 7), ty = clamp(ddy * 0.35, -7, 7);
+          var sk = clamp(ddx * 0.06, -2.2, 2.2);
+          innerEl.style.transition = "none";
+          innerEl.style.transform =
+            "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) skewX(" + sk.toFixed(2) + "deg)";
+        }
+        function releaseWarp() {
+          innerEl.style.transition = "transform .3s ease-out";
+          innerEl.style.transform = "";
+        }
+        function handlePoint(e, isDown) {
+          if (!rect) cacheRect();
+          var dx = e.clientX - rect.left, dy = e.clientY - rect.top;
+          var ix = dx * 540 / rect.width, iy = dy * 960 / rect.height;
+          ringEl.style.display = "block";
+          ringEl.style.transform =
+            "translate3d(" + dx + "px," + dy + "px,0) translate(-50%,-50%)";
+          if (isDown) { lastX = ix; lastY = iy; lastDx = dx; lastDy = dy; return; }
+          applyWarp(dx - lastDx, dy - lastDy);
+          var ddx = ix - lastX, ddy = iy - lastY;
+          var dist = Math.sqrt(ddx * ddx + ddy * ddy);
+          if (dist > 0 && !catRevealed) {
+            var z = zoneAt(ix, iy);
+            if (z === "head") { headTravel += dist; maybeAdvance("head"); }
+            else if (z === "body") { bodyTravel += dist; maybeAdvance("body"); }
+          }
+          lastX = ix; lastY = iy; lastDx = dx; lastDy = dy;
+        }
+        stageEl.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          cacheRect();
+          try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
+          pointerDown = true;
+          handlePoint(e, true);
+        });
+        stageEl.addEventListener("pointermove", function (e) {
+          if (!pointerDown) return;
+          var evs = (typeof e.getCoalescedEvents === "function") ? e.getCoalescedEvents() : null;
+          if (evs && evs.length) {
+            for (var i = 0; i < evs.length; i++) handlePoint(evs[i], false);
+          } else handlePoint(e, false);
+        });
+        function endPointer() {
+          pointerDown = false;
+          ringEl.style.display = "none";
+          releaseWarp();
+        }
+        stageEl.addEventListener("pointerup", endPointer);
+        stageEl.addEventListener("pointercancel", endPointer);
+        window.addEventListener("resize", cacheRect);
+
+        /* ---------- Enthüllung: Rig-Figur des gezogenen Tiers ----------
+           Gleicher Aufbau + gleiche Leerlauf-Mathematik wie
+           buildRevealFigure/revealLoop der Glue (window.__rubFigures,
+           assets/fig-<id>-<layer>.webp, Drehpunkte auf 1408×1760),
+           eigener rAF-Loop, der beim Reset stoppt. Legendary nutzt
+           dieselbe Rig-Figur kroko-legendary wie bei Mailo. */
+        function buildCatRevealFigure(id) {
+          var fig = window.__rubFigures && window.__rubFigures[id];
+          if (!fig || !revealRigEl) return null;
+          revealRigEl.innerHTML = "";
+          rigEls = {};
+          for (var i = 0; i < fig.layers.length; i++) {
+            var L = fig.layers[i];
+            var d = document.createElement("div");
+            d.className = "draw-layer";
+            d.style.transformOrigin =
+              (L.p[0] / 1408 * 100).toFixed(2) + "% " + (L.p[1] / 1760 * 100).toFixed(2) + "%";
+            var img = document.createElement("img");
+            img.src = "assets/fig-" + id + "-" + L.n + ".webp";
+            img.alt = "";
+            img.setAttribute("aria-hidden", "true");
+            d.appendChild(img);
+            revealRigEl.appendChild(d);
+            rigEls[L.n] = d;
+          }
+          return fig;
+        }
+        function catRevealLoop(t) {
+          if (!rigFig) { rigRaf = null; return; }
+          rigRaf = requestAnimationFrame(catRevealLoop);
+          var ts = t / 1000, amp = reduced ? 0.3 : 1, e = rigEls;
+          if (e.koerper) e.koerper.style.transform =
+            "scale(1," + (1 + Math.sin(ts * 1.5) * 0.007 * amp).toFixed(4) + ")";
+          if (e.kopf) e.kopf.style.transform =
+            "translateY(" + (Math.sin(ts * 1.5 + 0.4) * 3 * amp).toFixed(2) + "px)" +
+            " rotate(" + (Math.sin(ts * 1.15 + 0.8) * 0.7 * amp).toFixed(3) + "deg)";
+          if (e.schwanz) e.schwanz.style.transform =
+            "rotate(" + (Math.sin(ts * 1.9 + 0.5) * 3.4 * amp).toFixed(3) + "deg)";
+          if (e.ruessel) e.ruessel.style.transform =
+            "rotate(" + (Math.sin(ts * 1.25 + 1.1) * 4.6 * amp).toFixed(3) + "deg)";
+          if (e.ohren) e.ohren.style.transform =
+            "rotate(" + (Math.sin(ts * 2.3) * 1.7 * amp).toFixed(3) + "deg)";
+          var lr = Math.sin(ts * 1.5) * 0.4 * amp;
+          if (e["bein-vl"]) e["bein-vl"].style.transform = "rotate(" + lr.toFixed(3) + "deg)";
+          if (e["bein-vr"]) e["bein-vr"].style.transform = "rotate(" + (-lr * 0.8).toFixed(3) + "deg)";
+          if (e["bein-hl"]) e["bein-hl"].style.transform = "rotate(" + (lr * 0.6).toFixed(3) + "deg)";
+          if (e["bein-hr"]) e["bein-hr"].style.transform = "rotate(" + (-lr * 0.6).toFixed(3) + "deg)";
+        }
+        function showCatBanner(fig) {
+          if (!revealBannerEl) return;
+          revealBannerEl.innerHTML = "";
+          var rarSpan = document.createElement("span");
+          rarSpan.className = "bn-rar";
+          rarSpan.textContent = fig.label;
+          var nameSpan = document.createElement("span");
+          nameSpan.className = "bn-name";
+          nameSpan.textContent = fig.name;
+          revealBannerEl.appendChild(rarSpan);
+          revealBannerEl.appendChild(nameSpan);
+          revealBannerEl.className = "rar-" + fig.rarity;
+          void revealBannerEl.offsetWidth; /* Pop-Animation neu starten */
+          revealBannerEl.classList.add("show");
+          if (bannerTimer) clearTimeout(bannerTimer);
+          bannerTimer = setTimeout(function () {
+            revealBannerEl.classList.remove("show");
+            bannerTimer = null;
+          }, 4500);
+        }
+        function fireCatReveal() {
+          if (catRevealed) return;
+          catRevealed = true;
+          var fig = buildCatRevealFigure(catAnimal);
+          if (revealEl) revealEl.hidden = false;
+          if (fig) {
+            rigFig = fig;
+            if (rigRaf) cancelAnimationFrame(rigRaf);
+            rigRaf = requestAnimationFrame(catRevealLoop);
+            showCatBanner(fig);
+            if (revealStatusEl) revealStatusEl.textContent = fig.status;
+            if (window.__rubVibe) window.__rubVibe(fig.rarity === "legendary" ? [30, 45, 30] : 22);
+            if (window.__rubChime) window.__rubChime("draw-" + fig.rarity);
+          }
+          setTimeout(function () {
+            if (revealEl) revealEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+          }, 350);
+        }
+
+        /* ---------- Aktivierung / Verfügbarkeit (Glue, additiv) ----------
+           Der Button erscheint NUR, wenn der Modus 'hidden' ist ODER
+           die Katze im Builder hinzugefügt wurde (window.MailoCat.on).
+           Im Normal-Modus ohne Katze bleibt er versteckt. */
+        window.__catRubOffer = function (mode) {
+          offerMode = mode || "normal";
+          var catOn = !!(window.MailoCat && window.MailoCat.on);
+          btnEl.hidden = !(offerMode === "hidden" || catOn);
+        };
+        btnEl.addEventListener("click", function () {
+          btnEl.hidden = true;
+          wrapEl.hidden = false;
+          buildLadder(drawCatAnimal(offerMode));
+          setStatus("🐱 Die Katze ist da! Wische über ihren Kopf oder Bauch …");
+          wrapEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+        });
+        /* Reset: Wrap, Button und Enthüllung ausblenden, Zähler,
+           Overlays und Status zurücksetzen, Rig-Loop stoppen.
+           Wird von der Glue in __rubHideReveal aufgerufen – damit
+           setzen der bestehende Reset-Button und jeder frische
+           Rubbel-Seiten-Einstieg auch die Katze zurück. */
+        window.__catRubReset = function () {
+          wrapEl.hidden = true;
+          btnEl.hidden = true;
+          if (revealEl) revealEl.hidden = true;
+          rigFig = null;
+          if (rigRaf) { cancelAnimationFrame(rigRaf); rigRaf = null; }
+          if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+          if (revealBannerEl) revealBannerEl.classList.remove("show");
+          if (revealRigEl) revealRigEl.innerHTML = "";
+          if (revealStatusEl) revealStatusEl.textContent = "";
+          morphLayer.innerHTML = "";
+          headEls = [null]; bodyEls = [null];
+          headStage = 0; bodyStage = 0;
+          headAnim = null; bodyAnim = null;
+          headTravel = 0; bodyTravel = 0;
+          catAnimal = null; catCfg = null; catRevealed = false;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          setStatus("");
+          pointerDown = false;
+          ringEl.style.display = "none";
+          releaseWarp();
+        };
       })();
     </script>
   </body>
