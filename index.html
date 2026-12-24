@@ -4913,7 +4913,7 @@
       'Die Mähne wird deutlich voller, längere Strähnen, der Übergang weicher …',
       'Verwandlung komplett: Mailo ist ein Pony! Reset setzt alles zurück.']
   };
-  /* Tier → Leiter. holds = Stufen (1-basiert), die ~2100 ms stehen
+  /* Tier → Leiter. holds = Stufen (1-basiert), die ~1400 ms stehen
      bleiben (die inhaltlichen Stufen „wenig Blut + Knochen“ und
      „nur Knochen“ laut Leiter-README); alle übrigen Stufen ~1200 ms,
      der Crossfade selbst immer scharfe 700 ms Opacity. */
@@ -4954,7 +4954,7 @@
     MORPH_MAX = A.count;
     MORPH_DUR = [0];
     for(var s = 1; s <= A.count; s++)
-      MORPH_DUR.push(A.holds.indexOf(s) >= 0 ? 2100 : 1200);
+      MORPH_DUR.push(A.holds.indexOf(s) >= 0 ? 1400 : 800);
     MORPH_TEXT = [''].concat(LADDER_TEXT[A.ladder]);
     morphEls = [null];
     morphLayer.innerHTML = '';
@@ -5171,37 +5171,55 @@
      (700 ms) in die nächste über – KEIN Blur-Filter, KEINE weiche
      Maske: Die Stufe wird gleichmässig über das ganze Bild sichtbar
      und bleibt danach kurz voll stehen (Standzeit), besonders die
-     Blut-/Knochen-Stufen der Leiter (~2100 ms), damit Knochen und die
+     Blut-/Knochen-Stufen der Leiter (~1400 ms), damit Knochen und die
      feine Blutspur wirklich zu erkennen sind.
      Erreichte Stufen bleiben stabil liegen; nur der Reset setzt die
      Leiter zurück (und zieht ein neues Tier).
-     Schwelle: Stufe n startet ab ca. n × 2 Wischzügen auf dem
-     Kopf-/Oberkörper-Konto (headTravel / PASSLEN). Ist das Konto beim
-     Ende einer Einblendung schon weiter, startet die nächste Stufe
-     direkt im Anschluss – so ist die letzte Stufe in einem Durchlauf
-     erreichbar. */
+     Schwelle: Stufe n startet ab ca. n × 1 Wischzügen auf dem
+     Kopf-/Oberkörper-Konto (headTravel / PASSLEN). Der Fortschritt
+     zählt kontinuierlich (exakter Float-Vergleich, kein Runden):
+     Jeder Wisch-Pixel zählt sofort, und die nächste Stufe blendet
+     proportional zu ihrem erreichten Schwellen-Anteil schon leicht
+     vor (bis Opacity 0.5), bevor der scharfe Crossfade sie nahtlos
+     bis 1 weiterführt. Ist das Konto beim Ende einer Einblendung
+     schon weiter, startet die nächste Stufe direkt im Anschluss –
+     so ist die letzte Stufe in einem Durchlauf erreichbar. */
   /* Stufen-Dauer total = 700 ms Crossfade + Standzeit. MORPH_DUR und
      MORPH_TEXT kommen aus setupLadder(): Die Blut-/Knochen-Stufen der
-     jeweiligen Leiter stehen ~2100 ms, alle übrigen ~1200 ms. */
+     jeweiligen Leiter stehen ~1400 ms, alle übrigen ~800 ms. */
   var MORPH_FADE = 700;
-  function morphThreshold(s){ return s * 2; } /* Stufe n ab n×2 Wischzügen */
+  function morphThreshold(s){ return s * 1; } /* Stufe n ab n×1 Wischzügen */
   function startMorphStage(s){
     if(window.__rubVibe) window.__rubVibe(14);
     if(window.__rubChime) window.__rubChime('step');
-    morphAnim = {stage: s, t0: performance.now()};
+    /* Nahtlos vom aktuellen Vorblend-Wert weiterführen (kein Sprung auf 0) */
+    var from = parseFloat(morphEls[s].style.opacity) || 0;
+    morphAnim = {stage: s, t0: performance.now(), from: from};
     morphEls[s].style.display = 'block';
-    applyMorphStage(s, 0);
+    applyMorphStage(s, from);
     setStatus(MORPH_TEXT[s]);
     lockStatus();
     kick();
   }
-  /* Nächste Stufe starten, wenn das Wisch-Konto ihre Schwelle erreicht hat */
+  /* Nächste Stufe starten, wenn das Wisch-Konto ihre Schwelle erreicht hat;
+     bis dahin die nächste Stufe proportional leicht vorblenden */
   function maybeAdvanceMorph(){
     if(morphAnim || morphStage >= MORPH_MAX) return false;
-    var hp = Math.floor(headTravel / PASSLEN);
-    if(hp >= morphThreshold(morphStage + 1)){
-      startMorphStage(morphStage + 1);
+    var passes = headTravel / PASSLEN;
+    var next = morphStage + 1;
+    if(passes >= morphThreshold(next)){
+      startMorphStage(next);
       return true;
+    }
+    /* Sichtbarer Teil-Fortschritt: Overlay der nächsten Stufe blendet
+       proportional zum erreichten Anteil ihrer Schwelle leicht ein
+       (Opacity = Anteil × 0.5, gedeckelt bei 0.5). */
+    var prevT = morphThreshold(morphStage), nextT = morphThreshold(next);
+    var frac = nextT > prevT ? clamp((passes - prevT) / (nextT - prevT), 0, 1) : 0;
+    var el = morphEls[next];
+    if(el){
+      el.style.display = 'block';
+      el.style.opacity = frac * 0.5;
     }
     return false;
   }
@@ -5223,7 +5241,9 @@
     if(!morphAnim) return;
     var el = performance.now() - morphAnim.t0;
     var fp = clamp(el / MORPH_FADE, 0, 1);
-    var e = 1 - Math.pow(1 - fp, 3); /* easeOutCubic: zügig voll da, dann Standzeit */
+    var ease = 1 - Math.pow(1 - fp, 3); /* easeOutCubic: zügig voll da, dann Standzeit */
+    var from = morphAnim.from || 0;
+    var e = from + (1 - from) * ease; /* vom Vorblend-Wert nahtlos bis 1 */
     applyMorphStage(morphAnim.stage, e);
     if(el >= MORPH_DUR[morphAnim.stage]){
       morphStage = morphAnim.stage;
@@ -5263,7 +5283,7 @@
     travel[i] += amt;
     var zone = zoneAt(x, y);
     if(zone === 'head' || zone === 'neck'){
-      /* Kopf-/Oberkörper-Konto der Tier-Leiter: Stufe n ab n×2 Zügen. */
+      /* Kopf-/Oberkörper-Konto der Tier-Leiter: Stufe n ab n×1 Zügen. */
       headTravel += amt;
       maybeAdvanceMorph();
     }
@@ -5367,7 +5387,7 @@
       if(morphAnim){ setStatusKeyed('mA' + morphAnim.stage, MORPH_TEXT[morphAnim.stage]); return; }
       if(morphStage >= MORPH_MAX) return;
       if(morphStage === 0) setStatusKeyed('head' + hp,
-        'Kopf und Oberkörper: ' + hp + '× gewischt – ab 2× beginnt die Verwandlung, Stufe für Stufe.');
+        'Kopf und Oberkörper: ' + hp + '× gewischt – ab ' + morphThreshold(1) + '× beginnt die Verwandlung, Stufe für Stufe.');
       else setStatusKeyed('mNext' + morphStage + '_' + hp,
         MORPH_TEXT[morphStage] + ' (Stufe ' + morphStage + ' von ' + MORPH_MAX + ' – weiter wischen: Stufe ' +
         (morphStage + 1) + ' ab ' + morphThreshold(morphStage + 1) + '×.)');
@@ -6555,18 +6575,21 @@
 
         /* ============================================================
            GEGRADETE SAMMELKARTEN (Slab-Stil) nach jeder Enthüllung:
-           Legendary = „GEM MT 10“, alle anderen Tiere = Note „8“.
-           Die Kartenbilder werden separat produziert; der Container
-           wird NUR eingeblendet, wenn das jeweilige Bild erfolgreich
-           lädt – eine fehlende Datei bricht nichts und wird nirgends
-           sonst auf der Seite referenziert.
+           Pro Tier eine NOTEN-MAP – bei der Enthüllung wird die Note
+           gewürfelt: NORMAL-Tiere (Elefant, normales Kroko) gleich-
+           verteilt 5/6/7, EPISCHE Tiere (Tiger, Pony) gleichverteilt
+           8/9, LEGENDARY fix 10 (kein Würfel). Die Note steht nur auf
+           der Karte selbst, nicht im Badge oder übrigen Text.
+           Der Container wird NUR eingeblendet, wenn das jeweilige Bild
+           erfolgreich lädt – eine fehlende Datei bricht nichts und
+           wird nirgends sonst auf der Seite referenziert.
            ============================================================ */
         var CARD_IMAGES = {
-          "kroko-legendary": "assets/karten/karte-legendary-10.jpg",
-          "tiger": "assets/karten/karte-tiger-8.jpg",
-          "pony": "assets/karten/karte-pony-8.jpg",
-          "elefant": "assets/karten/karte-elefant-8.jpg",
-          "kroko-normal": "assets/karten/karte-kroko-normal-8.jpg"
+          "kroko-legendary": { 10: "assets/karten/karte-legendary-10.jpg" },
+          "tiger": { 8: "assets/karten/karte-tiger-8.jpg", 9: "assets/karten/karte-tiger-9.jpg" },
+          "pony": { 8: "assets/karten/karte-pony-8.jpg", 9: "assets/karten/karte-pony-9.jpg" },
+          "elefant": { 5: "assets/karten/karte-elefant-5.jpg", 6: "assets/karten/karte-elefant-6.jpg", 7: "assets/karten/karte-elefant-7.jpg" },
+          "kroko-normal": { 5: "assets/karten/karte-kroko-normal-5.jpg", 6: "assets/karten/karte-kroko-normal-6.jpg", 7: "assets/karten/karte-kroko-normal-7.jpg" }
         };
 
         /* Freischalt-Zustand (live aus Schritt 1): entscheidet nur noch,
@@ -6731,8 +6754,14 @@
         var cardImgEl = document.getElementById("rubCardImg");
         var cardDlEl = document.getElementById("cardDl");
         function showCard(animalId) {
-          var url = CARD_IMAGES[animalId];
-          if (!url || !cardEl || !cardImgEl) return;
+          var grades = CARD_IMAGES[animalId];
+          if (!grades || !cardEl || !cardImgEl) return;
+          /* Noten-Würfel: gleichverteilt aus den Noten des Tiers
+             (NORMAL 5/6/7, EPISCH 8/9, LEGENDARY fix 10). */
+          var keys = Object.keys(grades);
+          var grade = keys[Math.floor(Math.random() * keys.length)];
+          var url = grades[grade];
+          if (!url) return;
           var probe = new Image();
           probe.onload = function () {
             cardImgEl.src = url;
