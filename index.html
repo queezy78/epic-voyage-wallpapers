@@ -1184,12 +1184,21 @@
     position:absolute;inset:0;
     transform-origin:0 0;
     will-change:transform;
+    touch-action:none;
   }
   #morphLayer{position:absolute;inset:0;pointer-events:none;}
   #morphLayer img{
     position:absolute;inset:0;width:100%;height:100%;
     display:none;opacity:0;pointer-events:none;
   }
+  /* Die Verwandlung läuft über EIN Canvas (lokale Wisch-Enthüllung):
+     fertig enthüllte Stufen sind hineingebacken, die nächste Stufe
+     erscheint nur durch die Wisch-Maske unter der Fingerbahn. */
+  #morphLayer canvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    display:block;pointer-events:none;
+  }
+  #cam2{touch-action:none;}
   #warpLens{
     position:absolute;left:0;top:0;
     border-radius:50%;overflow:hidden;
@@ -1574,6 +1583,11 @@
     object-fit:fill;
     display:none;opacity:0;pointer-events:none;
   }
+  #catMorphLayer canvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    display:block;pointer-events:none;
+  }
+  #catStageInner{touch-action:none;}
   #catBrushRing{
     position:absolute;left:0;top:0;
     width:60px;height:60px;
@@ -3087,12 +3101,14 @@
         var baseImg = document.getElementById("duPortrait");
 
         /* Stacking order, bottom to top (over the base portrait):
-           shoes → top → chain, bow tie & bandana (over the top) →
-           watch (over the sleeve) → grillz → joint → shades →
-           headphones → cap. All 28 pieces. */
+           shoes → top → chain, bow tie & bandana-hals (over the top) →
+           watch (over the sleeve) → grillz → joint → bandana-gesicht
+           (over grillz & joint — the cloth covers the whole muzzle) →
+           shades → headphones → cap. */
         var STACK = ["shoes-1", "shoes-2", "shoes-3", "shoes-4", "shoes-5",
                      "shirt-1", "shirt-2", "shirt-3", "shirt-4", "hoodie", "hoodie-up",
-                     "chain", "bowtie", "bandana", "watch", "grillz", "joint", "pistol",
+                     "chain", "bowtie", "bandana-hals", "watch", "grillz", "joint", "pistol",
+                     "bandana-gesicht",
                      "glasses-1", "glasses-2", "glasses-3", "glasses-4", "glasses-5",
                      "headphones", "headphones-kopf",
                      "cap-1", "cap-2", "cap-3", "cap-4", "cap-5"];
@@ -3271,8 +3287,12 @@
                 /* Headphones are a three-state cycle: off → around
                    the neck (part-headphones) → on the head
                    (part-headphones-kopf) → off. The state holds
-                   false | 1 | 2. Every other extra simply toggles. */
+                   false | 1 | 2. Bandana is a three-state cycle too:
+                   off → in front of the face (part-bandana-gesicht) →
+                   around the neck (part-bandana-hals) → off. Every
+                   other extra simply toggles. */
                 if (part === "headphones") state.headphones = !state.headphones ? 1 : state.headphones === 1 ? 2 : false;
+                else if (part === "bandana") state.bandana = !state.bandana ? 1 : state.bandana === 1 ? 2 : false;
                 else state[part] = !state[part];
                 apply(true);
               });
@@ -3514,10 +3534,17 @@
           var dispState = previewLook !== null ? fullState(LOOKS[HIDDEN_LOOK].state) : state;
           var active = {};
           CATS.forEach(function (c) { if (dispState[c.id]) active[dispState[c.id]] = true; });
-          EXTRAS.forEach(function (x) { if (x.part !== "headphones" && dispState[x.part]) active[x.part] = true; });
+          EXTRAS.forEach(function (x) { if (x.part !== "headphones" && x.part !== "bandana" && dispState[x.part]) active[x.part] = true; });
           /* Headphones: state 1 lights the neck layer, state 2 the
              on-head layer — never both. */
           if (dispState.headphones) active[dispState.headphones === 2 ? "headphones-kopf" : "headphones"] = true;
+          /* Bandana: state 1 lights the face layer, state 2 the neck
+             layer — never both. While the cloth covers the face, the
+             grillz layer is not displayed (display only — the grillz
+             state and the Hidden Feature check stay untouched, and
+             the grillz return at neck/off). */
+          if (dispState.bandana) active[dispState.bandana === 1 ? "bandana-gesicht" : "bandana-hals"] = true;
+          if (dispState.bandana === 1) delete active.grillz;
           STACK.forEach(function (part) {
             /* Superman never renders a top — his suit is the pose.
                The selection itself stays untouched in the state. */
@@ -3547,6 +3574,11 @@
             if (x.part === "headphones") {
               x.btn.innerHTML = iconSvg("headphones") + (state.headphones === 2 ? "Headphones · Head" : state.headphones === 1 ? "Headphones · Neck" : "Headphones");
             }
+            /* Same for the Bandana button: it names its current stop
+               in the cycle (Face / Neck). */
+            if (x.part === "bandana") {
+              x.btn.innerHTML = iconSvg("bandana") + (state.bandana === 1 ? "Bandana · Face" : state.bandana === 2 ? "Bandana · Neck" : "Bandana");
+            }
           });
           /* The pistol toggle works in every style + pose — its
              layer file exists everywhere now, so it never disables;
@@ -3570,7 +3602,7 @@
           } else {
             var worn = [];
             CATS.forEach(function (c) { if (state[c.id] && !(realSup && c.id === "top")) worn.push(PART_NAME[state[c.id]]); });
-            EXTRAS.forEach(function (x) { if (state[x.part]) worn.push(x.part === "headphones" && state.headphones === 2 ? "Headphones · On Head" : x.name); });
+            EXTRAS.forEach(function (x) { if (state[x.part]) worn.push(x.part === "headphones" && state.headphones === 2 ? "Headphones · On Head" : x.part === "bandana" ? (state.bandana === 1 ? "Bandana · Face" : "Bandana · Neck") : x.name); });
             lookNameEl.textContent = "Your own mix ✂️";
             status.textContent = worn.length
               ? "Your mix: " + worn.join(" · ") + " — looking sharp, Mailo."
@@ -3619,7 +3651,7 @@
              never the Look 6 preview figure. */
           var wornAll = [];
           CATS.forEach(function (c) { if (state[c.id] && !(realSup && c.id === "top")) wornAll.push(PART_NAME[state[c.id]]); });
-          EXTRAS.forEach(function (x) { if (state[x.part]) wornAll.push(x.part === "headphones" && state.headphones === 2 ? "Headphones · On Head" : x.name); });
+          EXTRAS.forEach(function (x) { if (state[x.part]) wornAll.push(x.part === "headphones" && state.headphones === 2 ? "Headphones · On Head" : x.part === "bandana" ? (state.bandana === 1 ? "Bandana · Face" : "Bandana · Neck") : x.name); });
           window.MailoOutfit = {
             state: JSON.parse(JSON.stringify(state)),
             names: wornAll,
@@ -3653,7 +3685,7 @@
           CATS.forEach(function (c) {
             if (Math.random() < 0.78) { s[c.id] = c.options[Math.floor(Math.random() * c.options.length)].part; any = true; }
           });
-          EXTRAS.forEach(function (x) { if (Math.random() < 0.35) { s[x.part] = x.part === "headphones" ? (Math.random() < 0.5 ? 1 : 2) : true; any = true; } });
+          EXTRAS.forEach(function (x) { if (Math.random() < 0.35) { s[x.part] = (x.part === "headphones" || x.part === "bandana") ? (Math.random() < 0.5 ? 1 : 2) : true; any = true; } });
           if (!any) s.cap = "cap-1";
           state = s;
           apply(true);
@@ -4292,7 +4324,8 @@
         var PRICE = 1.90;
         var STACK = ["shoes-1", "shoes-2", "shoes-3", "shoes-4", "shoes-5",
                      "shirt-1", "shirt-2", "shirt-3", "shirt-4", "hoodie", "hoodie-up",
-                     "chain", "bowtie", "bandana", "watch", "grillz", "joint", "pistol",
+                     "chain", "bowtie", "bandana-hals", "watch", "grillz", "joint", "pistol",
+                     "bandana-gesicht",
                      "glasses-1", "glasses-2", "glasses-3", "glasses-4", "glasses-5",
                      "headphones", "headphones-kopf",
                      "cap-1", "cap-2", "cap-3", "cap-4", "cap-5"];
@@ -4654,10 +4687,17 @@
           if (state.glasses) act[state.glasses] = true;
           if (state.top && forPose !== "superman") act[state.top] = true;
           if (state.shoes) act[state.shoes] = true;
-          ["watch", "chain", "grillz", "joint", "bowtie", "bandana"].forEach(function (k) { if (state[k]) act[k] = true; });
+          ["watch", "chain", "grillz", "joint", "bowtie"].forEach(function (k) { if (state[k]) act[k] = true; });
           /* Headphones cycle (Step 1): 1 = around the neck
              (part-headphones), 2 = on the head (part-headphones-kopf). */
           if (state.headphones) act[state.headphones === 2 ? "headphones-kopf" : "headphones"] = true;
+          /* Bandana cycle (Step 1): 1 = in front of the face
+             (part-bandana-gesicht), 2 = around the neck
+             (part-bandana-hals). In the face state the cloth covers
+             the mouth, so the grillz layer is not drawn here either
+             (display only — the state itself is untouched). */
+          if (state.bandana) act[state.bandana === 1 ? "bandana-gesicht" : "bandana-hals"] = true;
+          if (state.bandana === 1) delete act.grillz;
           if (state.pistol && pistolAvailableFor(st, forPose)) {
             act.pistol = true;
             /* Pistol in the front paws: front shoes drop, hind stay —
@@ -5949,31 +5989,25 @@
     for(var s = 1; s <= A.count; s++)
       MORPH_DUR.push(A.holds.indexOf(s) >= 0 ? 1400 : 800);
     MORPH_TEXT = [''].concat(LADDER_TEXT[A.ladder]);
-    morphEls = [null];
-    morphLayer.innerHTML = '';
-    for(var i = 1; i <= A.count; i++){
-      var im = document.createElement('img');
-      im.src = 'assets/leitern/' + A.ladder + '/stage-' + pad2(i) + '.webp';
-      im.alt = '';
-      im.setAttribute('aria-hidden', 'true');
-      morphLayer.appendChild(im);
-      morphEls.push(im);
-    }
-    /* Rumpf-Leiter desselben Tiers: 10 Bauch-Stufen, NACH den Kopf-
-       Overlays ins #morphLayer gehängt (gleiches img-Verhalten). */
+    /* Rumpf-Leiter desselben Tiers: 10 Bauch-Stufen, gleiche Texte-/
+       Dauer-Konvention wie am Kopf. */
     TORSO_TEXT = [''].concat(TORSO_TEXTS[A.ladder]);
     TORSO_DUR = [0];
     for(var t = 1; t <= TORSO_MAX; t++)
       TORSO_DUR.push(TORSO_HOLDS.indexOf(t) >= 0 ? 1400 : 800);
-    torsoEls = [null];
-    for(var j = 1; j <= TORSO_MAX; j++){
-      var tim = document.createElement('img');
-      tim.src = 'assets/leitern/' + A.ladder + '-rumpf/stage-' + pad2(j) + '.webp';
-      tim.alt = '';
-      tim.setAttribute('aria-hidden', 'true');
-      morphLayer.appendChild(tim);
-      torsoEls.push(tim);
-    }
+    /* Lokale Wisch-Enthüllung (neue Engine weiter unten): Stufenbilder
+       werden NICHT mehr alle auf einmal als DOM-Bilder angelegt (39
+       Voll-HD-Bilder überforderten auf dem iPhone Speicher/Decoder und
+       die Ganzbild-Crossfades wirkten wie Bildwechsel). Stattdessen:
+       Masken + Bake-Canvas zurücksetzen, Abtastpunkte aufbauen und nur
+       die jeweils nächste Stufe je Zone laden. */
+    curLadder = A.ladder;
+    headHolds = A.holds;
+    resetMorphState();
+    buildSamples();
+    ensureZoneImg(HZ);
+    ensureZoneImg(TZ);
+    renderMorph();
     rubRevealed = false;
   }
   var lensEl  = document.getElementById('warpLens');
@@ -6166,231 +6200,278 @@
 
   /* Verwandlung als feine Detail-Leiter des gezogenen Tiers
      (deckungsgleiche Overlays statt Kopf-Aufsetzen):
-     morphStage = höchste fertig eingeblendete Stufe (0–MORPH_MAX),
-     morphAnim = laufender Crossfade {stage, t0} */
-  var morphStage = 0, morphAnim = null;
+     morphStage = höchste FERTIG enthüllte Stufe (0–MORPH_MAX) */
+  var morphStage = 0;   /* Kopf: höchste FERTIG enthüllte Stufe (Status/Glue) */
   var headTravel = 0;
-  /* Rumpf-Zone (Bauch): eigener Zähler, eigene Stufen/Animation –
-     exakt parallel zum Kopf, geteilte Schwelle (morphThreshold). */
-  var torsoStage = 0, torsoAnim = null, torsoTravel = 0;
+  /* Rumpf-Zone (Bauch): eigener Zähler, eigene Stufen – exakt parallel
+     zum Kopf, geteilte Status-Konvention. */
+  var torsoStage = 0, torsoTravel = 0;
   var torsoEls = [null];
   var TORSO_DUR = [0];
   var TORSO_TEXT = [''];
   var rubRevealed = false;
+  var revealBaking = false;
+  var curLadder = 'normal', headHolds = [];
   var dispScale = 1; /* Anzeige-px pro internem px (nur bei pointerdown/resize gelesen) */
 
-  /* ---------- Verwandlung: feine Detail-Leiter des gezogenen Tiers ----------
-     Die Stufen der jeweiligen Leiter laufen in fester Reihenfolge:
-     Reaktion/Glanz → Fell zurück → Haut zurück → wenig Blut + Knochen
-     → nur Knochen → Material/Form wächst → Kopf komplett →
-     Ganzkörper. Jede Stufe geht per SCHARFEM Opacity-Crossfade
-     (700 ms) in die nächste über – KEIN Blur-Filter, KEINE weiche
-     Maske: Die Stufe wird gleichmässig über das ganze Bild sichtbar
-     und bleibt danach kurz voll stehen (Standzeit), besonders die
-     Blut-/Knochen-Stufen der Leiter (~1400 ms), damit Knochen und die
-     feine Blutspur wirklich zu erkennen sind.
-     Erreichte Stufen bleiben stabil liegen; nur der Reset setzt die
-     Leiter zurück (und zieht ein neues Tier).
-     Schwelle: Stufe n startet ab ca. n × 0,55 Wischzügen auf dem
-     Kopf-/Oberkörper-Konto (headTravel / PASSLEN). Der Fortschritt
-     zählt kontinuierlich (exakter Float-Vergleich, kein Runden):
-     Jeder Wisch-Pixel zählt sofort, und die nächste Stufe blendet
-     proportional zu ihrem erreichten Schwellen-Anteil schon leicht
-     vor (bis Opacity 0.5), bevor der scharfe Crossfade sie nahtlos
-     bis 1 weiterführt. Ist das Konto beim Ende einer Einblendung
-     schon weiter, startet die nächste Stufe direkt im Anschluss –
-     so ist die letzte Stufe in einem Durchlauf erreichbar. */
-  /* Stufen-Dauer total = 700 ms Crossfade + Standzeit. MORPH_DUR und
-     MORPH_TEXT kommen aus setupLadder(): Die Blut-/Knochen-Stufen der
-     jeweiligen Leiter stehen ~1400 ms, alle übrigen ~800 ms. */
-  var MORPH_FADE = 700;
-  function morphThreshold(s){ return s * 0.55; } /* Stufe n ab n×0,55 Wischzügen */
+  /* ---------- Verwandlung: LOKALE Wisch-Enthüllung (Neubau) ----------
+     Warum neu: Die alte Engine blendete jede Stufe als Ganzbild-
+     Crossfade ein (Bildwechsel-Gefühl statt Wischen) und legte dafür
+     bis zu 39 Voll-HD-Stufenbilder gleichzeitig als DOM-Bilder an –
+     auf dem iPhone liefen Speicher/Decoder voll und es kam sichtbar
+     nichts an (keine Stufen, keine Enthüllung).
+     Neu: EIN sichtbares Morph-Canvas. Darin liegt ein Bake-Canvas mit
+     allen FERTIG enthüllten Stufen in voller Deckkraft. Die jeweils
+     nächste Stufe einer Zone wird nur durch ihre Wisch-Maske
+     gezeichnet: Jeder Wischzug stempelt weiche Punkte entlang der
+     echten Fingerbahn in die Zonen-Maske – die Stufe erscheint exakt
+     dort, wo gewischt wird, und wächst fliessend mit der Bewegung
+     (Interpolation über die Stempelkette, kein Ganzbild-Sprung).
+     Eine Stufe gilt als enthüllt, wenn die Maske ~82 % der Zone
+     abdeckt (Abtastpunkte auf der Figur); dann wird sie ins Bake-
+     Canvas übernommen und die Maske startet für die nächste Stufe
+     leer. Die Blut-/Knochen-Stufen (holds) brauchen nur ~70 %
+     Abdeckung, dafür eine Mindest-Verweildauer (1200 ms ab
+     Stufenstart, 750 ms ab Halb-Abdeckung), damit sie im Fluss klar
+     sichtbar stehen bleiben und nie übersprungen werden.
+     Geladen wird immer nur das Bild der nächsten Stufe je Zone
+     (statt aller 39) – das hält den Speicher auf dem Handy klein. */
+  function morphThreshold(s){ return s * 0.55; } /* nur noch für Status-Anzeige */
   function fmtPass(v){ return (Math.round(v * 10) / 10).toString().replace('.', ','); }
-  function startMorphStage(s){
-    if(window.__rubVibe) window.__rubVibe(14);
-    if(window.__rubChime) window.__rubChime('step');
-    /* Nahtlos vom aktuellen Vorblend-Wert weiterführen (kein Sprung auf 0) */
-    var from = parseFloat(morphEls[s].style.opacity) || 0;
-    morphAnim = {stage: s, t0: performance.now(), from: from};
-    morphEls[s].style.display = 'block';
-    applyMorphStage(s, from);
-    setStatus(MORPH_TEXT[s]);
-    lockStatus();
-    kick();
-  }
-  /* Nächste Stufe starten, wenn das Wisch-Konto ihre Schwelle erreicht hat;
-     bis dahin die nächste Stufe proportional leicht vorblenden */
-  function maybeAdvanceMorph(){
-    if(morphAnim || morphStage >= MORPH_MAX) return false;
-    var passes = headTravel / PASSLEN;
-    var next = morphStage + 1;
-    if(passes >= morphThreshold(next)){
-      startMorphStage(next);
-      return true;
-    }
-    /* Sichtbarer Teil-Fortschritt: Overlay der nächsten Stufe blendet
-       proportional zum erreichten Anteil ihrer Schwelle leicht ein
-       (Opacity = Anteil × 0.5, gedeckelt bei 0.5). */
-    var prevT = morphThreshold(morphStage), nextT = morphThreshold(next);
-    var frac = nextT > prevT ? clamp((passes - prevT) / (nextT - prevT), 0, 1) : 0;
-    var el = morphEls[next];
-    if(el){
-      el.style.display = 'block';
-      el.style.opacity = frac * 0.5;
-    }
-    return false;
-  }
-  function applyMorphStage(s, e){
-    /* Reiner Opacity-Crossfade über das ganze Bild – keine Maske, kein
-       Blur: Die Stufe wird gleichmässig sichtbar und bleibt scharf. */
-    var el = morphEls[s];
-    el.style.opacity = e;
-    el.style.webkitMaskImage = 'none';
-    el.style.maskImage = 'none';
-  }
-  function finishMorphStage(s){
-    var el = morphEls[s];
-    el.style.opacity = 1;
-    el.style.webkitMaskImage = 'none';
-    el.style.maskImage = 'none';
-  }
-  function morphProgress(){
-    if(!morphAnim) return;
-    var el = performance.now() - morphAnim.t0;
-    var fp = clamp(el / MORPH_FADE, 0, 1);
-    var ease = 1 - Math.pow(1 - fp, 3); /* easeOutCubic: zügig voll da, dann Standzeit */
-    var from = morphAnim.from || 0;
-    var e = from + (1 - from) * ease; /* vom Vorblend-Wert nahtlos bis 1 */
-    applyMorphStage(morphAnim.stage, e);
-    if(el >= MORPH_DUR[morphAnim.stage]){
-      morphStage = morphAnim.stage;
-      morphAnim = null;
-      finishMorphStage(morphStage);
-      if(morphStage >= MORPH_MAX){
-        setStatus(MORPH_TEXT[MORPH_MAX]);
-        lockStatus();
-        if(window.__rubVibe) window.__rubVibe([30, 40, 30]);
-        if(window.__rubChime) window.__rubChime('transform');
-        jumpTorsoToFinal();
-        fireReveal();
-      }else if(!maybeAdvanceMorph()){
-        setStatus(MORPH_TEXT[morphStage] + ' Weiter über Kopf und Oberkörper wischen …');
-        lockStatus();
-      }
-    }
-  }
-  function resetMorph(){
-    morphStage = 0; morphAnim = null;
-    for(var s = 1; s <= MORPH_MAX; s++){
-      var el = morphEls[s];
-      el.style.display = 'none';
-      el.style.opacity = 0;
-      el.style.webkitMaskImage = 'none';
-      el.style.maskImage = 'none';
-    }
-  }
 
-  /* ---------- Rumpf-Leiter: dieselbe Maschinerie wie der Kopf,
-     nur für die Bauch-Zone (torsoTravel-Konto, torsoEls-Overlays).
-     Die Schwelle (morphThreshold) teilen sich beide Zonen. ---------- */
-  function startTorsoStage(s){
-    if(window.__rubVibe) window.__rubVibe(14);
-    if(window.__rubChime) window.__rubChime('step');
-    /* Nahtlos vom aktuellen Vorblend-Wert weiterführen (kein Sprung auf 0) */
-    var from = parseFloat(torsoEls[s].style.opacity) || 0;
-    torsoAnim = {stage: s, t0: performance.now(), from: from};
-    torsoEls[s].style.display = 'block';
-    applyTorsoStage(s, from);
-    setStatus(TORSO_TEXT[s]);
-    lockStatus();
-    kick();
+  var morphCv = document.createElement('canvas');
+  morphCv.width = W; morphCv.height = H;
+  morphCv.setAttribute('aria-hidden', 'true');
+  morphLayer.appendChild(morphCv);
+  var moctx = morphCv.getContext('2d');
+  var bakeCv = mkCanvas(), bakx = bakeCv.getContext('2d');
+  var morphTmp = mkCanvas(), motx = morphTmp.getContext('2d');
+  var morphDirty = false;
+  /* Settle-Fade beim Stufen-Abschluss: Das vorige Komposit wird für
+     ~180 ms kurz über das neue geblendet, damit der noch nicht
+     gewischte Rest der Stufe weich einrastet statt zu springen. */
+  var fadeCv = mkCanvas(), fadx = fadeCv.getContext('2d');
+  var fadeUntil = 0;
+
+  function newZone(kind){
+    var m = mkCanvas();
+    return { kind: kind, stage: 0, img: null, imgStage: 0, imgLoading: false,
+             mask: m, mctx: m.getContext('2d'), startedAt: 0, halfAt: 0,
+             cov: 0, covAt: 0, travel0: 0, samples: [] };
   }
-  function maybeAdvanceTorso(){
-    if(torsoAnim || torsoStage >= TORSO_MAX) return false;
-    var passes = torsoTravel / PASSLEN;
-    var next = torsoStage + 1;
-    if(passes >= morphThreshold(next)){
-      startTorsoStage(next);
-      return true;
-    }
-    /* Sichtbarer Teil-Fortschritt wie am Kopf: bis Opacity 0,5 vorblenden */
-    var prevT = morphThreshold(torsoStage), nextT = morphThreshold(next);
-    var frac = nextT > prevT ? clamp((passes - prevT) / (nextT - prevT), 0, 1) : 0;
-    var el = torsoEls[next];
-    if(el){
-      el.style.display = 'block';
-      el.style.opacity = frac * 0.5;
-    }
-    return false;
+  var HZ = newZone('head'), TZ = newZone('torso');
+  function zoneMax(z){ return z.kind === 'head' ? MORPH_MAX : TORSO_MAX; }
+  function zoneText(z, s){ return z.kind === 'head' ? MORPH_TEXT[s] : TORSO_TEXT[s]; }
+  function zoneIsHold(z, s){
+    return z.kind === 'head' ? headHolds.indexOf(s) >= 0 : TORSO_HOLDS.indexOf(s) >= 0;
   }
-  function applyTorsoStage(s, e){
-    /* Reiner Opacity-Crossfade – keine Maske, kein Blur (wie am Kopf). */
-    var el = torsoEls[s];
-    el.style.opacity = e;
-    el.style.webkitMaskImage = 'none';
-    el.style.maskImage = 'none';
+  function zoneURL(z, s){
+    return z.kind === 'head'
+      ? 'assets/leitern/' + curLadder + '/stage-' + pad2(s) + '.webp'
+      : 'assets/leitern/' + curLadder + '-rumpf/stage-' + pad2(s) + '.webp';
   }
-  function finishTorsoStage(s){
-    var el = torsoEls[s];
-    el.style.opacity = 1;
-    el.style.webkitMaskImage = 'none';
-    el.style.maskImage = 'none';
+  /* Nur die nächste Stufe je Zone laden (On-Demand statt 39 Bilder). */
+  function ensureZoneImg(z){
+    var target = z.stage + 1;
+    if(target > zoneMax(z) || z.imgStage === target || z.imgLoading) return;
+    z.imgLoading = true;
+    var im = new Image();
+    im.onload = function(){
+      z.imgLoading = false;
+      z.img = im; z.imgStage = target;
+      morphDirty = true; kick();
+    };
+    im.onerror = function(){ z.imgLoading = false; };
+    im.src = zoneURL(z, target);
   }
-  function torsoProgress(){
-    if(!torsoAnim) return;
-    var el = performance.now() - torsoAnim.t0;
-    var fp = clamp(el / MORPH_FADE, 0, 1);
-    var ease = 1 - Math.pow(1 - fp, 3); /* easeOutCubic wie am Kopf */
-    var from = torsoAnim.from || 0;
-    var e = from + (1 - from) * ease;
-    applyTorsoStage(torsoAnim.stage, e);
-    if(el >= TORSO_DUR[torsoAnim.stage]){
-      torsoStage = torsoAnim.stage;
-      torsoAnim = null;
-      finishTorsoStage(torsoStage);
-      if(torsoStage >= TORSO_MAX){
-        jumpHeadToFinal();
-        setStatus(TORSO_TEXT[TORSO_MAX]);
-        lockStatus();
-        if(window.__rubVibe) window.__rubVibe([30, 40, 30]);
-        if(window.__rubChime) window.__rubChime('transform');
-        fireReveal();
-      }else if(!maybeAdvanceTorso()){
-        setStatus(TORSO_TEXT[torsoStage] + ' Weiter über den Bauch wischen …');
-        lockStatus();
+  /* Weicher Stempel entlang der Fingerbahn in die Zonen-Maske. */
+  function stampMask(z, x, y){
+    var r = 50;
+    var g = z.mctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.34)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.18)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    z.mctx.globalCompositeOperation = 'lighter';
+    z.mctx.fillStyle = g;
+    z.mctx.beginPath(); z.mctx.arc(x, y, r, 0, 6.2832); z.mctx.fill();
+    z.mctx.globalCompositeOperation = 'source-over';
+    morphDirty = true;
+  }
+  /* Geometrische Zonen, wenn die Alpha-Karte (noch) nicht bereit ist –
+     die Wischzählung darf nie von einem Bildladezeitpunkt abhängen. */
+  function zoneAtGeo(x, y){
+    if(x < MX || x > MX + MW || y < MY || y > MY + MH) return 'bg';
+    var ry = (y - MY) / MH;
+    if(ry >= 0.72) return 'paw';
+    if(ry < 0.52) return 'head';
+    if(ry < 0.65) return 'neck';
+    return 'body';
+  }
+  function zoneAtAny(x, y){ return base ? zoneAt(x, y) : zoneAtGeo(x, y); }
+  /* Abtastpunkte je Zone: Gitter über der Figur (Alpha-Karte, sonst
+     Geometrie). Die Abdeckung = Anteil der Punkte, deren Masken-Alpha
+     die Sichtbarkeits-Schwelle erreicht hat. */
+  var sampleCv = document.createElement('canvas');
+  sampleCv.width = 135; sampleCv.height = 240;
+  function buildSamples(){
+    HZ.samples = []; TZ.samples = [];
+    /* Solange die Alpha-Karte des Basisbilds noch lädt, keine Punkte
+       sammeln (die grobe Geometrie-Ersatzzone hätte viel weniger
+       Punkte und die erste Stufe wäre zu früh „voll abgedeckt");
+       bis dahin zählt nur die Wischstrecke. maybeReady() baut die
+       Punkte neu, sobald das Bild da ist. */
+    if(!base) return;
+    for(var y = 6; y < H; y += 12){
+      for(var x = 6; x < W; x += 12){
+        var zn = zoneAtAny(x, y);
+        if(zn === 'head' || zn === 'neck') HZ.samples.push([x, y]);
+        else if(zn === 'body') TZ.samples.push([x, y]);
       }
     }
   }
-  function resetTorso(){
-    torsoStage = 0; torsoAnim = null;
-    for(var s = 1; s <= TORSO_MAX; s++){
-      var el = torsoEls[s];
-      if(!el) continue;
-      el.style.display = 'none';
-      el.style.opacity = 0;
-      el.style.webkitMaskImage = 'none';
-      el.style.maskImage = 'none';
+  function zoneCoverage(z){
+    if(!z.samples.length) return 0;
+    var sx = sampleCv.getContext('2d');
+    sx.clearRect(0, 0, 135, 240);
+    sx.drawImage(z.mask, 0, 0, 135, 240);
+    var d = sx.getImageData(0, 0, 135, 240).data;
+    var hit = 0;
+    for(var i = 0; i < z.samples.length; i++){
+      var px = Math.min(134, Math.floor(z.samples[i][0] / 4));
+      var py = Math.min(239, Math.floor(z.samples[i][1] / 4));
+      if(d[(py * 135 + px) * 4 + 3] >= 110) hit++;
+    }
+    return hit / z.samples.length;
+  }
+  function drawZoneInProgress(z){
+    if(z.stage >= zoneMax(z) || !z.img || z.imgStage !== z.stage + 1) return;
+    motx.clearRect(0, 0, W, H);
+    motx.globalCompositeOperation = 'source-over';
+    motx.globalAlpha = 1;
+    motx.drawImage(z.img, 0, 0, W, H);
+    motx.globalCompositeOperation = 'destination-in';
+    motx.drawImage(z.mask, 0, 0);
+    motx.globalCompositeOperation = 'source-over';
+    moctx.drawImage(morphTmp, 0, 0);
+  }
+  function renderMorph(){
+    moctx.clearRect(0, 0, W, H);
+    moctx.drawImage(bakeCv, 0, 0);
+    drawZoneInProgress(HZ);
+    drawZoneInProgress(TZ);
+    if(fadeUntil){
+      var fa = (fadeUntil - performance.now()) / 180;
+      if(fa > 0){
+        moctx.globalAlpha = Math.min(1, fa);
+        moctx.drawImage(fadeCv, 0, 0);
+        moctx.globalAlpha = 1;
+      }else fadeUntil = 0;
     }
   }
-  /* Enthüllung, sobald EINE Zone fertig ist: Die andere Zone springt
-     auf ihre letzte Stufe, dann feuert die Enthüllung – genau einmal. */
-  function jumpHeadToFinal(){
-    morphAnim = null;
-    for(var s = 1; s <= MORPH_MAX; s++){
-      morphEls[s].style.display = 'block';
-      finishMorphStage(s);
+  function syncStageGlobals(){ morphStage = HZ.stage; torsoStage = TZ.stage; }
+  function completeZone(z){
+    /* Vor dem Einbacken das aktuelle Komposit für den Settle-Fade sichern */
+    fadx.clearRect(0, 0, W, H);
+    fadx.drawImage(morphCv, 0, 0);
+    fadeUntil = performance.now() + 180;
+    if(z.img && z.imgStage === z.stage + 1) bakx.drawImage(z.img, 0, 0, W, H);
+    z.stage++;
+    z.mctx.clearRect(0, 0, W, H);
+    z.cov = 0; z.halfAt = 0; z.startedAt = performance.now();
+    z.travel0 = z.kind === 'head' ? headTravel : torsoTravel;
+    z.img = null; z.imgStage = 0;
+    syncStageGlobals();
+    if(window.__rubVibe) window.__rubVibe(14);
+    if(window.__rubChime) window.__rubChime('step');
+    var s = z.stage, max = zoneMax(z);
+    if(s >= max){
+      setStatus(zoneText(z, s));
+      lockStatus();
+      if(window.__rubVibe) window.__rubVibe([30, 40, 30]);
+      if(window.__rubChime) window.__rubChime('transform');
+      /* Enthüllung, sobald EINE Zone fertig ist: Die andere Zone wird
+         Bild für Bild ans Ende gebacken, dann feuert die Enthüllung. */
+      if(!revealBaking){
+        revealBaking = true;
+        var other = z.kind === 'head' ? TZ : HZ;
+        bakeRemaining(other, function(){
+          revealBaking = false;
+          syncStageGlobals();
+          renderMorph();
+          fireReveal();
+        });
+      }
+    }else{
+      setStatus(zoneText(z, s) + (z.kind === 'head'
+        ? ' Weiter über Kopf und Oberkörper wischen …'
+        : ' Weiter über den Bauch wischen …'));
+      lockStatus();
+      ensureZoneImg(z);
     }
-    morphStage = MORPH_MAX;
+    morphDirty = true;
+    kick();
   }
-  function jumpTorsoToFinal(){
-    torsoAnim = null;
-    for(var s = 1; s <= TORSO_MAX; s++){
-      if(!torsoEls[s]) continue;
-      torsoEls[s].style.display = 'block';
-      finishTorsoStage(s);
+  function zoneTick(z){
+    if(z.stage >= zoneMax(z) || revealBaking) return;
+    if(!z.img || z.imgStage !== z.stage + 1){ ensureZoneImg(z); return; }
+    var now = performance.now();
+    if(now - z.covAt < 150) return;
+    z.covAt = now;
+    z.cov = zoneCoverage(z);
+    var target = z.stage + 1;
+    var hold = zoneIsHold(z, target);
+    if(z.cov >= 0.5 && !z.halfAt) z.halfAt = now;
+    /* Enthüllt ist eine Stufe, wenn die Maske den Grossteil der Zone
+       abdeckt (62 %, Blut/Knochen 55 %) – ODER wenn in der Zone seit
+       Stufenstart schon ~1,4 volle Wischzüge zusammengekommen sind
+       (wer gründlich über dieselbe Zone wischt, bleibt nie an einer
+       vergessenen Ecke hängen; die Enthüllung folgt so immer direkt
+       der Wischbewegung). */
+    var need = hold ? 0.55 : 0.62;
+    var travelPasses = ((z.kind === 'head' ? headTravel : torsoTravel) - z.travel0) / PASSLEN;
+    if(z.cov < need && travelPasses < 1.4) return;
+    if(hold){
+      /* Blut-/Knochen-Stufen: Mindest-Verweildauer, damit sie im
+         Wischfluss klar sichtbar stehen und nie übersprungen werden. */
+      if(now - z.startedAt < 1200) return;
+      if(z.halfAt && now - z.halfAt < 750) return;
+    }else if(now - z.startedAt < 300) return;
+    completeZone(z);
+  }
+  function zoneDwellPending(z){ return z.stage < zoneMax(z) && z.halfAt > 0; }
+  /* Restliche Stufen einer Zone der Reihe nach laden und einbacken
+     (nie alle gleichzeitig – Speicher!). */
+  function bakeRemaining(z, done){
+    if(z.stage >= zoneMax(z)){ done(); return; }
+    var target = z.stage + 1;
+    var im = new Image();
+    im.onload = function(){
+      bakx.drawImage(im, 0, 0, W, H);
+      z.stage++; z.img = null; z.imgStage = 0;
+      z.mctx.clearRect(0, 0, W, H);
+      morphDirty = true;
+      bakeRemaining(z, done);
+    };
+    im.onerror = function(){ z.stage++; bakeRemaining(z, done); };
+    im.src = zoneURL(z, target);
+  }
+  function resetMorphState(){
+    bakx.clearRect(0, 0, W, H);
+    var zones = [HZ, TZ];
+    for(var i = 0; i < zones.length; i++){
+      var z = zones[i];
+      z.stage = 0; z.img = null; z.imgStage = 0; z.imgLoading = false;
+      z.mctx.clearRect(0, 0, W, H);
+      z.cov = 0; z.halfAt = 0; z.startedAt = performance.now();
+      z.travel0 = z.kind === 'head' ? headTravel : torsoTravel;
     }
-    torsoStage = TORSO_MAX;
+    revealBaking = false;
+    fadeUntil = 0;
+    syncStageGlobals();
+    morphDirty = true;
   }
+  function resetMorph(){ resetMorphState(); }
+  function resetTorso(){ /* läuft über resetMorphState (beide Zonen) */ }
   function fireReveal(){
     if(rubRevealed) return;
     rubRevealed = true;
@@ -6406,16 +6487,17 @@
     var cy = Math.min(ROWS - 1, Math.max(0, Math.floor(y / CELL)));
     var i = cy * COLS + cx;
     travel[i] += amt;
-    var zone = zoneAt(x, y);
+    var zone = zoneAtAny(x, y);
     if(zone === 'head' || zone === 'neck'){
-      /* Kopf-/Oberkörper-Konto der Tier-Leiter: Stufe n ab n×0,55 Zügen. */
+      /* Kopf-/Oberkörper-Konto + Wisch-Maske der Kopf-Leiter: Die
+         nächste Stufe erscheint genau an dieser Fingerstelle. */
       headTravel += amt;
-      maybeAdvanceMorph();
+      stampMask(HZ, x, y);
     }
     else if(zone === 'body'){
-      /* Bauch-Konto der Rumpf-Leiter: gleiches Tier, eigene Stufen. */
+      /* Bauch-Konto + Wisch-Maske der Rumpf-Leiter. */
       torsoTravel += amt;
-      maybeAdvanceTorso();
+      stampMask(TZ, x, y);
     }
   }
   function passesAt(x, y){
@@ -6450,6 +6532,7 @@
     drawLensRegion(meltCv);
     drawLensRegion(glowCv);
     drawLensRegion(bloomCv);
+    drawLensRegion(morphCv);
   }
   function positionLens(){
     lensEl.style.transform =
@@ -6510,28 +6593,26 @@
     setStatus(text);
   }
   function updateStatusAt(x, y){
-    var z = zoneAt(x, y);
-    if(performance.now() < statusLockUntil && !(((z === 'head' || z === 'neck') && morphAnim) || (z === 'body' && torsoAnim))) return;
+    var z = zoneAtAny(x, y);
+    if(performance.now() < statusLockUntil) return;
     if(z === 'head' || z === 'neck'){
       var hp = Math.floor(headTravel / PASSLEN);
-      if(morphAnim){ setStatusKeyed('mA' + morphAnim.stage, MORPH_TEXT[morphAnim.stage]); return; }
       if(morphStage >= MORPH_MAX) return;
       if(morphStage === 0) setStatusKeyed('head' + hp,
-        'Kopf und Oberkörper: ' + hp + '× gewischt – ab ' + fmtPass(morphThreshold(1)) + '× beginnt die Verwandlung, Stufe für Stufe.');
+        'Kopf und Oberkörper: ' + hp + '× gewischt – die Verwandlung erscheint genau unter deinem Finger, Stufe für Stufe.');
       else setStatusKeyed('mNext' + morphStage + '_' + hp,
         MORPH_TEXT[morphStage] + ' (Stufe ' + morphStage + ' von ' + MORPH_MAX + ' – weiter wischen: Stufe ' +
-        (morphStage + 1) + ' ab ' + fmtPass(morphThreshold(morphStage + 1)) + '×.)');
+        (morphStage + 1) + ' wächst unter deinem Finger.)');
       return;
     }
     if(z === 'body'){
       var bp = Math.floor(torsoTravel / PASSLEN);
-      if(torsoAnim){ setStatusKeyed('tA' + torsoAnim.stage, TORSO_TEXT[torsoAnim.stage]); return; }
       if(torsoStage >= TORSO_MAX) return;
       if(torsoStage === 0) setStatusKeyed('body' + bp,
-        'Bauch: ' + bp + '× gewischt – ab ' + fmtPass(morphThreshold(1)) + '× beginnt die Verwandlung am Bauch, Stufe für Stufe.');
+        'Bauch: ' + bp + '× gewischt – die Verwandlung erscheint genau unter deinem Finger, Stufe für Stufe.');
       else setStatusKeyed('tNext' + torsoStage + '_' + bp,
         TORSO_TEXT[torsoStage] + ' (Bauch-Stufe ' + torsoStage + ' von ' + TORSO_MAX + ' – weiter wischen: Stufe ' +
-        (torsoStage + 1) + ' ab ' + fmtPass(morphThreshold(torsoStage + 1)) + '×.)');
+        (torsoStage + 1) + ' wächst unter deinem Finger.)');
       return;
     }
     var p = passesAt(x, y);
@@ -6641,8 +6722,9 @@
   function loop(){
     processQueue();
     if(meltDirty) updateMelt();
-    if(morphAnim) morphProgress();
-    if(torsoAnim) torsoProgress();
+    if(morphDirty || performance.now() < fadeUntil){ renderMorph(); morphDirty = false; }
+    zoneTick(HZ);
+    zoneTick(TZ);
     if(lensActive){
       /* Verschiebung weich annähern und langsam abklingen lassen */
       lensShiftX += (lensTX - lensShiftX) * 0.4;
@@ -6652,7 +6734,7 @@
       applyLensTransform();
       drawLens();
     }
-    if(pointerDown || queue.length || lensActive || meltDirty || morphAnim || torsoAnim) rafId = requestAnimationFrame(loop);
+    if(pointerDown || queue.length || lensActive || meltDirty || morphDirty || revealBaking || performance.now() < fadeUntil || zoneDwellPending(HZ) || zoneDwellPending(TZ)) rafId = requestAnimationFrame(loop);
     else rafId = null;
   }
   function kick(){ if(!rafId) rafId = requestAnimationFrame(loop); }
@@ -6741,6 +6823,45 @@
   }, {passive: true});
   window.addEventListener('resize', cacheRect, {passive: true});
 
+  /* ---------- iOS-Härtung (Ursache des Live-Fehlers) ----------
+     Die Rubbel-Seite ist ein eigener Scroll-Container; das eigentliche
+     Trefferziel des Fingers ist #zoomWrap. iOS Safari honoriert
+     touch-action je nach Version nur teilweise (vor Safari 18 u. a.
+     nur auto/manipulation) – ohne Gegenwehr übernimmt der Browser die
+     vertikale Wischgeste als Seiten-Scroll, feuert pointercancel und
+     die Wisch-Engine bekommt nie einen einzigen Move: keine Stufen,
+     keine Enthüllung. Ein nicht-passiver touchmove-Handler mit
+     preventDefault sperrt die Geste zuverlässig für die Bühne – auf
+     jeder iOS-Version. Fehlen Pointer Events ganz (alte WebViews),
+     speisen die Touch-Events dieselbe Queue wie bisher die Pointer. */
+  stage.addEventListener('touchmove', function(e){ e.preventDefault(); }, {passive: false});
+  if(!window.PointerEvent){
+    stage.addEventListener('touchstart', function(e){
+      e.preventDefault();
+      cacheRect();
+      var t = e.changedTouches[0];
+      if(!t) return;
+      pointerDown = true;
+      var p = evPos(t);
+      queue.push({type: 'down', x: p.x, y: p.y});
+      kick();
+    }, {passive: false});
+    stage.addEventListener('touchmove', function(e){
+      if(!pointerDown) return;
+      var t = e.changedTouches[0];
+      if(!t) return;
+      var p = evPos(t);
+      queue.push({type: 'move', x: p.x, y: p.y});
+      kick();
+    }, {passive: false});
+    var touchEndFallback = function(){
+      pointerDown = false; brushOn = false;
+      hideLens(); hideBrush();
+    };
+    stage.addEventListener('touchend', touchEndFallback);
+    stage.addEventListener('touchcancel', touchEndFallback);
+  }
+
   /* ---------- Reset: Maske, Ebenen, Verwandlung und Zähler zurück ---------- */
   function resetStage1State(){
     mctx.clearRect(0, 0, W, H);
@@ -6772,8 +6893,8 @@
      Stand zurückgesetzt und ein neues Tier gezogen; läuft eine
      Leiter schon, bleibt ihr Fortschritt beim Wiedereintritt. */
   window.__rubEnterStage1 = function(mode){
-    var fresh = (morphStage === 0 && !morphAnim && headTravel === 0 &&
-                 torsoStage === 0 && !torsoAnim && torsoTravel === 0);
+    var fresh = (morphStage === 0 && headTravel === 0 &&
+                 torsoStage === 0 && torsoTravel === 0);
     rubMode = mode;
     if(fresh || !curAnimal || mode !== ladderForMode){
       if(window.__rubHideReveal) window.__rubHideReveal();
@@ -6822,6 +6943,9 @@
     if(ready || !bgCanvas || !base) return;
     ready = true;
     initScene();
+    /* Abtastpunkte jetzt aus der echten Alpha-Karte neu aufbauen
+       (vorher galt die geometrische Näherung aus setupLadder). */
+    buildSamples();
   }
   if(bgImg.complete && bgImg.naturalWidth > 0 && !bgCanvas) bgImg.onload();
   if(mailoImg.complete && mailoImg.naturalWidth > 0 && !base) mailoImg.onload();
@@ -7659,6 +7783,10 @@
   function end2(){ down = false; wobHeadT = 0; wobBodyT = 0; if(window.__rubRub) window.__rubRub(0); }
   stage.addEventListener('pointerup', end2);
   stage.addEventListener('pointercancel', end2);
+  /* iOS-Härtung (wie Stufe 1): nicht-passiver touchmove-Listener mit
+     preventDefault() – verhindert, dass Safari die Wischgeste als
+     Seiten-Scroll stiehlt und pointercancel feuert. */
+  stage.addEventListener('touchmove', function(e){ e.preventDefault(); }, {passive: false});
   window.addEventListener('resize', cacheRect2, {passive: true});
   cacheRect2();
 
@@ -7717,11 +7845,6 @@
            nirgends auf der Seite geladen – fehlt sie, bricht nichts.
            ============================================================ */
         var PREMIUM_PHOTO_URL = "assets/premium-foto-superman-kroko-gold.jpg";
-        /* Legendary-Foto der Note 9 (Kroko nur mit Goldkette + Sonnen-
-           brille, reduziertes Gold-Set) – wird bei gewürfelter Note 9
-           statt des Premium-Fotos (Note 10, komplettes Gold-Set) als
-           Download angeboten (siehe showCard). */
-        var LEGENDARY_9_PHOTO_URL = "assets/karten/duo-legendary-9.jpg";
 
         /* ============================================================
            GEGRADETE SAMMELKARTEN (Slab-Stil) nach jeder Enthüllung:
@@ -7745,6 +7868,79 @@
           "elefant": { 4: "assets/karten/karte-elefant-4.jpg", 5: "assets/karten/karte-elefant-5.jpg", 6: "assets/karten/karte-elefant-6.jpg" },
           "kroko-normal": { 4: "assets/karten/karte-kroko-normal-4.jpg", 5: "assets/karten/karte-kroko-normal-5.jpg", 6: "assets/karten/karte-kroko-normal-6.jpg" }
         };
+
+        /* ============================================================
+           LEGENDÄR-KARTEN-FAMILIE (Boss 24.12.2026 17:00/17:02, nur
+           HIDDEN-Modus über die bestehende 2-%-Ziehung von
+           "kroko-legendary"): Beim Legendär-Treffer wird ZUSÄTZLICH
+           die Karten-Variante gewürfelt – GENAU EINMAL pro Enthüllung
+           in showCard(), gemerkt in currentLegendaryVariant und bei
+           __rubHideReveal zurückgesetzt. Die Enthüllungs-Animation
+           (revealLegendary, Rig-Figur) bleibt unverändert; erst die
+           KARTE danach zeigt die gewürfelte Variante.
+           >>> GEWICHTE HIER an einer Stelle anpassbar (Summe = 100) <<< */
+        var LEGENDARY_VARIANT_CHANCES = {
+          duoGold: 15,   /* Duo komplett Gold, Note 10 – die seltenste */
+          duoNoGold: 25, /* Duo ohne Gold, Note 9 */
+          mailoSolo: 30, /* Mailo solo, Note 9, Outfit v1–v4 gleichverteilt (v1+v3 mit Brille, v2+v4 ohne) */
+          krokoSolo: 30  /* Krokodil solo – bisherige Noten-Logik 9/10 */
+        };
+        /* Feste Auflösung der Duo-Varianten (Karte / Foto / Cutout). */
+        var LEGENDARY_VARIANT_FIXED = {
+          duoGold: { grade: "10", card: "assets/karten/karte-duo-gold-10.jpg", photo: "assets/karten/duo-gold-10.jpg", cutout: "assets/karten/duo-gold-10-cutout.png" },
+          duoNoGold: { grade: "9", card: "assets/karten/karte-duo-nogold-9.jpg", photo: "assets/karten/duo-nogold-9.jpg", cutout: "assets/karten/duo-nogold-9-cutout.png" }
+        };
+        /* Gewürfelte Variante der aktuellen Enthüllung:
+           {key, mailoSolo, grade, card, photo, cutout} oder null. */
+        var currentLegendaryVariant = null;
+        function rollLegendaryVariant() {
+          var key = null;
+          /* Test-Haken (nur wenn von der Probe gesetzt, sonst ohne
+             Wirkung): window.__rubForceLegendaryVariant =
+             'duoGold'|'duoNoGold'|'mailoSolo'|'krokoSolo' und
+             window.__rubForceMailoSolo = 1..4. */
+          var forced = window.__rubForceLegendaryVariant;
+          if (forced && Object.prototype.hasOwnProperty.call(LEGENDARY_VARIANT_CHANCES, forced)) {
+            key = forced;
+          } else {
+            var order = ["duoGold", "duoNoGold", "mailoSolo", "krokoSolo"];
+            var r = Math.random() * 100, acc = 0;
+            for (var i = 0; i < order.length; i++) {
+              acc += LEGENDARY_VARIANT_CHANCES[order[i]];
+              if (r < acc) { key = order[i]; break; }
+            }
+            if (!key) key = "krokoSolo";
+          }
+          var info = { key: key, mailoSolo: null, grade: null, card: null, photo: null, cutout: null };
+          if (key === "duoGold" || key === "duoNoGold") {
+            var f = LEGENDARY_VARIANT_FIXED[key];
+            info.grade = f.grade; info.card = f.card; info.photo = f.photo; info.cutout = f.cutout;
+          } else if (key === "mailoSolo") {
+            var v = parseInt(window.__rubForceMailoSolo, 10);
+            if (!(v >= 1 && v <= 4)) v = 1 + Math.floor(Math.random() * 4);
+            info.mailoSolo = v;
+            info.grade = "9";
+            info.card = "assets/karten/karte-mailo-legendary-9-v" + v + ".jpg";
+            info.photo = "assets/karten/mailo-legendary-9-v" + v + ".jpg";
+            info.cutout = "assets/karten/mailo-legendary-9-v" + v + "-cutout.png";
+          } else {
+            /* krokoSolo: bisherige Noten-Logik über die Noten-Maps
+               (9 = karte-legendary-9 / duo-legendary-9, 10 =
+               karte-legendary-10 / Premium-Foto). CARD_PHOTOS und
+               CARD_CUTOUTS sind weiter unten definiert und beim
+               ersten Aufruf (Enthüllung) längst gesetzt. */
+            var gKeys = Object.keys(CARD_IMAGES["kroko-legendary"]);
+            var g = gKeys[Math.floor(Math.random() * gKeys.length)];
+            info.grade = g;
+            info.card = CARD_IMAGES["kroko-legendary"][g];
+            info.photo = CARD_PHOTOS["kroko-legendary"][g];
+            info.cutout = CARD_CUTOUTS["kroko-legendary"][g];
+          }
+          currentLegendaryVariant = info;
+          return info;
+        }
+        /* Lese-Haken für die Probe: aktuelle Variante (oder null). */
+        window.__rubGetLegendaryVariant = function () { return currentLegendaryVariant; };
 
         /* Freischalt-Zustand (live aus Schritt 1): entscheidet nur noch,
            welcher Button auf der Hauptseite steht (CHF 5 / CHF 10) und
@@ -7914,23 +8110,31 @@
         function showCard(animalId) {
           var grades = CARD_IMAGES[animalId];
           if (!grades || !cardEl || !cardImgEl) return null;
-          /* Noten-Würfel: gleichverteilt aus den Noten des Tiers
-             (NORMAL 4/5/6, EPISCH 7/8, LEGENDARY 9/10). Die
-             gewürfelte Note geht an den Karten-Foto-Editor zurück,
-             damit Foto + Cutout exakt zur Karte passen. */
-          var keys = Object.keys(grades);
-          var grade = keys[Math.floor(Math.random() * keys.length)];
-          var url = grades[grade];
-          if (!url) return null;
-          /* Legendary: Der Foto-Download (#premiumDl, von
-             revealLegendary eingeblendet) folgt der gewürfelten
-             Note – Note 10 = Premium-Foto (komplettes Gold-Set),
-             Note 9 = reduziertes Legendary-Foto (nur Kette +
-             Sonnenbrille). */
-          if (animalId === "kroko-legendary" && premiumDlEl) {
-            premiumDlEl.href = (String(grade) === "9") ? LEGENDARY_9_PHOTO_URL : PREMIUM_PHOTO_URL;
-            premiumDlEl.hidden = false;
+          var grade, url;
+          if (animalId === "kroko-legendary") {
+            /* Legendär-Familie: Varianten-Wurf GENAU EINMAL pro
+               Enthüllung (hier) – Note, Karte und Foto-Download
+               folgen der gewürfelten Variante. Der hier gesetzte
+               #premiumDl-href überschreibt in jedem Fall den von
+               revealLegendary() vorher gesetzten Premium-href
+               (__rubRevealResult ruft revealLegendary VOR showCard). */
+            var vInfo = rollLegendaryVariant();
+            grade = vInfo.grade;
+            url = vInfo.card;
+            if (premiumDlEl) {
+              premiumDlEl.href = vInfo.photo;
+              premiumDlEl.hidden = false;
+            }
+          } else {
+            /* Noten-Würfel: gleichverteilt aus den Noten des Tiers
+               (NORMAL 4/5/6, EPISCH 7/8). Die gewürfelte Note geht
+               an den Karten-Foto-Editor zurück, damit Foto + Cutout
+               exakt zur Karte passen. */
+            var keys = Object.keys(grades);
+            grade = keys[Math.floor(Math.random() * keys.length)];
+            url = grades[grade];
           }
+          if (!url) return null;
           var probe = new Image();
           probe.onload = function () {
             cardImgEl.src = url;
@@ -7955,9 +8159,10 @@
            den NOTEN-Maps unten: Der Editor nutzt Foto + Cutout DER
            GEWÜRFELTEN NOTE (von showCard zurückgegeben), damit das
            Foto im Editor exakt zur gezeigten Karte passt. Legendary:
-           Note 9 = duo-legendary-9.jpg + eigenes Cutout
-           (duo-legendary-9-cutout.png), Note 10 = Premium-Foto +
-           premium-cutout.png.
+           Foto + Cutout + Karte kommen aus der in showCard
+           gewürfelten VARIANTE (ceVariant, siehe Legendär-Familie
+           oben) – nur die Kroko-solo-Variante nutzt weiter die
+           Noten-Maps unten (9 = duo-legendary-9, 10 = Premium-Foto).
            ============================================================ */
         var CARD_CUTOUTS = {
           "kroko-legendary": { 9: "assets/karten/duo-legendary-9-cutout.png", 10: "assets/karten/premium-cutout.png" },
@@ -7981,7 +8186,7 @@
         var cbgThumbsEl = document.getElementById("cbgThumbs");
         var wallDlEl = document.getElementById("wallDl");
         var cbgOriginalBtn = document.getElementById("cbgOriginal");
-        var ceAnimal = null, ceGrade = null, cePhoto = null, ceCutout = null, ceBg = null, ceBgSrc = null, ceCat = "mailobg", ceUrl = null, ceSetsReady = false;
+        var ceAnimal = null, ceGrade = null, ceVariant = null, cePhoto = null, ceCutout = null, ceBg = null, ceBgSrc = null, ceCat = "mailobg", ceUrl = null, ceSetsReady = false;
         /* Dieselben 23 Sets wie im Stage-Wähler (gleiche IDs/Labels),
            eigener Zustand – der Stage-Wähler bleibt unberührt. */
         var CBG_SETS = [
@@ -8042,8 +8247,12 @@
           if (ceUrl) { URL.revokeObjectURL(ceUrl); ceUrl = null; }
           if (!ceBg || !ceCutout) {
             /* Kein Hintergrund gewählt: der Download IST das
-               Original-Foto – und zwar das der gewürfelten Note. */
-            wallDlEl.href = (CARD_PHOTOS[ceAnimal] && CARD_PHOTOS[ceAnimal][ceGrade]) || "#";
+               Original-Foto. Bei kroko-legendary kommt es aus der
+               gewürfelten VARIANTE (die Note allein ist mehrdeutig:
+               duoNoGold und mailoSolo sind beide Note 9), bei allen
+               anderen Tieren wie bisher aus der Noten-Map. */
+            wallDlEl.href = ceVariant ? ceVariant.photo
+              : ((CARD_PHOTOS[ceAnimal] && CARD_PHOTOS[ceAnimal][ceGrade]) || "#");
             wallDlEl.download = "";
             return;
           }
@@ -8133,22 +8342,29 @@
         function initCardEditor(animalId, grade) {
           ceAnimal = animalId;
           ceGrade = grade;
+          /* Legendär-Familie: Die in showCard gewürfelte Variante
+             wird im Editor-Zustand mitgeführt – Foto, Cutout und
+             Slab-Mockup-Karte kommen aus der Variante, nicht nur
+             aus der Note. Für alle anderen Tiere bleibt ceVariant
+             null und die bisherige Noten-Auflösung gilt. */
+          ceVariant = (animalId === "kroko-legendary" && currentLegendaryVariant) ? currentLegendaryVariant : null;
           cePhoto = null; ceCutout = null; ceBg = null; ceBgSrc = null;
           ceCardImg = null;
           if (ceUrl) { URL.revokeObjectURL(ceUrl); ceUrl = null; }
           if (!cardEditorEl) return;
           cardEditorEl.hidden = true;
-          /* Das Kartenbild der gewürfelten Note fürs Slab-Mockup. */
+          /* Das Kartenbild fürs Slab-Mockup: Variante bzw. Note. */
           var cardMap = CARD_IMAGES[animalId];
-          var cardUrl = cardMap ? cardMap[grade] : null;
+          var cardUrl = ceVariant ? ceVariant.card : (cardMap ? cardMap[grade] : null);
           if (cardUrl) {
             var cardImg = new Image();
             cardImg.onload = function () { ceCardImg = cardImg; drawCardPhoto(); };
             cardImg.src = cardUrl;
           }
-          /* Foto + Cutout DER GEWÜRFELTEN NOTE aus den Noten-Maps. */
+          /* Foto + Cutout: Variante bzw. DER GEWÜRFELTEN NOTE. */
           var photoMap = CARD_PHOTOS[animalId], cutMap = CARD_CUTOUTS[animalId];
-          var photoUrl = photoMap ? photoMap[grade] : null, cutUrl = cutMap ? cutMap[grade] : null;
+          var photoUrl = ceVariant ? ceVariant.photo : (photoMap ? photoMap[grade] : null),
+              cutUrl = ceVariant ? ceVariant.cutout : (cutMap ? cutMap[grade] : null);
           if (!photoUrl || !cutUrl) return;
           var photoImg = new Image(), cutImg = new Image();
           photoImg.onload = function () { cePhoto = photoImg; drawCardPhoto(); };
@@ -8195,7 +8411,8 @@
           if (premiumDlEl) premiumDlEl.hidden = true;
           if (cardEl) { cardEl.hidden = true; if (cardImgEl) cardImgEl.removeAttribute("src"); }
           if (cardEditorEl) cardEditorEl.hidden = true;
-          ceAnimal = null; ceGrade = null; cePhoto = null; ceCutout = null; ceBg = null; ceBgSrc = null; ceCardImg = null;
+          currentLegendaryVariant = null;
+          ceAnimal = null; ceGrade = null; ceVariant = null; cePhoto = null; ceCutout = null; ceBg = null; ceBgSrc = null; ceCardImg = null;
           if (ceUrl) { URL.revokeObjectURL(ceUrl); ceUrl = null; }
           if (revealEl) revealEl.hidden = true;
         };
@@ -8689,110 +8906,242 @@
           for (s = 1; s <= catCfg.count; s++) headDur.push(holds.indexOf(s) >= 0 ? 1400 : 800);
           bodyDur = [0];
           for (t = 1; t <= CAT_TORSO_MAX; t++) bodyDur.push(holds.indexOf(t) >= 0 ? 1400 : 800);
-          morphLayer.innerHTML = "";
-          headEls = [null]; bodyEls = [null];
-          var i, im;
-          for (i = 1; i <= catCfg.count; i++) {
-            im = document.createElement("img");
-            im.src = "assets/leitern/" + catCfg.ladder + "/stage-" + pad2(i) + ".webp";
-            im.alt = "";
-            im.setAttribute("aria-hidden", "true");
-            morphLayer.appendChild(im);
-            headEls.push(im);
-          }
-          for (i = 1; i <= CAT_TORSO_MAX; i++) {
-            im = document.createElement("img");
-            im.src = "assets/leitern/" + catCfg.ladder + "-rumpf/stage-" + pad2(i) + ".webp";
-            im.alt = "";
-            im.setAttribute("aria-hidden", "true");
-            morphLayer.appendChild(im);
-            bodyEls.push(im);
-          }
+          /* Neue Engine: ein Canvas statt bis zu 39 DOM-Bildern;
+             Masken/Zustände zurücksetzen, Abtastpunkte bauen, je Zone
+             nur die erste Stufe laden. */
+          headHolds = holds;
+          bodyHolds = holds.filter(function (s) { return s <= CAT_TORSO_MAX; });
           headStage = 0; bodyStage = 0;
-          headAnim = null; bodyAnim = null;
           headTravel = 0; bodyTravel = 0;
           catRevealed = false;
+          resetCatMorph();
+          buildCatSamples();
+          ensureCatImg(CZ.head);
+          ensureCatImg(CZ.body);
+          renderCatMorph();
         }
 
-        /* ---------- Zonen-Zugriff (head / body) ---------- */
-        function zStage(z) { return z === "head" ? headStage : bodyStage; }
-        function zSetStage(z, v) { if (z === "head") headStage = v; else bodyStage = v; }
-        function zAnim(z) { return z === "head" ? headAnim : bodyAnim; }
-        function zSetAnim(z, v) { if (z === "head") headAnim = v; else bodyAnim = v; }
-        function zTravel(z) { return z === "head" ? headTravel : bodyTravel; }
-        function zEls(z) { return z === "head" ? headEls : bodyEls; }
-        function zText(z) { return z === "head" ? headText : bodyText; }
-        function zDur(z) { return z === "head" ? headDur : bodyDur; }
-        function zMax(z) { return z === "head" ? (catCfg ? catCfg.count : 0) : CAT_TORSO_MAX; }
+        /* ---------- Lokale Wisch-Enthüllung (Neubau, wie bei Mailo) ----------
+           Warum neu: Die alte Katzen-Engine blendete jede Stufe als
+           Ganzbild-Crossfade ein und legte dafür bis zu 39 Voll-HD-
+           Bilder gleichzeitig als DOM-Bilder an (Speicher-/Decoder-
+           Druck auf dem iPhone, Bildwechsel-Gefühl statt Wischen).
+           Neu: EIN sichtbares Canvas. Fertig enthüllte Stufen liegen
+           im Bake-Canvas; die nächste Stufe jeder Zone erscheint nur
+           durch ihre Wisch-Maske – exakt unter der Fingerbahn, mit
+           jedem Wischzug fliessend wachsend. Enthüllt ist eine Stufe
+           bei ~62 % Masken-Abdeckung der Zone (Blut/Knochen 55 %)
+           oder ~1,4 Wischzügen in der Zone seit Stufenstart; die
+           Blut-/Knochen-Stufen (holds) haben zusätzlich eine
+           Mindest-Verweildauer (1200 ms ab Start, 750 ms ab
+           Halb-Abdeckung), damit sie klar sichtbar stehen bleiben.
+           Geladen wird immer nur die nächste Stufe je Zone. Beim
+           Abschluss blendet ein ~180-ms-Settle-Fade das vorige
+           Komposit weich aus. */
+        var CW = 540, CH = 960;
+        function mkCatCanvas() { var c = document.createElement("canvas"); c.width = CW; c.height = CH; return c; }
+        var catMorphCv = mkCatCanvas();
+        catMorphCv.setAttribute("aria-hidden", "true");
+        morphLayer.appendChild(catMorphCv);
+        var catMoctx = catMorphCv.getContext("2d");
+        var catBake = mkCatCanvas(), catBakx = catBake.getContext("2d");
+        var catTmp = mkCatCanvas(), catTx = catTmp.getContext("2d");
+        var catMorphDirty = false;
+        var catFadeCv = mkCatCanvas(), catFadx = catFadeCv.getContext("2d");
+        var catFadeUntil = 0;
+        var catRevealBaking = false;
+        var headHolds = [], bodyHolds = [];
 
-        function startStage(z, s) {
-          if (window.__rubVibe) window.__rubVibe(14);
-          if (window.__rubChime) window.__rubChime("step");
-          var el = zEls(z)[s];
-          var from = parseFloat(el.style.opacity) || 0;
-          zSetAnim(z, { stage: s, t0: performance.now(), from: from });
-          el.style.display = "block";
-          el.style.opacity = from;
-          setStatus(zText(z)[s]);
-          kick();
+        function newCatZone(kind) {
+          var m = mkCatCanvas();
+          return { kind: kind, stage: 0, img: null, imgStage: 0, imgLoading: false,
+                   mask: m, mctx: m.getContext("2d"), startedAt: 0, halfAt: 0,
+                   cov: 0, covAt: 0, travel0: 0, samples: [] };
         }
-        function maybeAdvance(z) {
-          if (zAnim(z) || zStage(z) >= zMax(z)) return false;
-          var passes = zTravel(z) / PASSLEN;
-          var next = zStage(z) + 1;
-          if (passes >= threshold(next)) { startStage(z, next); return true; }
-          /* Sichtbarer Teil-Fortschritt: nächste Stufe proportional
-             bis Opacity 0,5 vorblenden. */
-          var prevT = threshold(zStage(z)), nextT = threshold(next);
-          var frac = nextT > prevT ? clamp((passes - prevT) / (nextT - prevT), 0, 1) : 0;
-          var el = zEls(z)[next];
-          if (el) {
-            el.style.display = "block";
-            el.style.opacity = frac * 0.5;
-          }
-          return false;
+        var CZ = { head: newCatZone("head"), body: newCatZone("body") };
+        function cZoneMax(z) { return z.kind === "head" ? (catCfg ? catCfg.count : 0) : CAT_TORSO_MAX; }
+        function cZoneText(z, s) { return z.kind === "head" ? headText[s] : bodyText[s]; }
+        function cZoneHold(z, s) {
+          var h = z.kind === "head" ? headHolds : bodyHolds;
+          return h.indexOf(s) >= 0;
         }
-        function stageProgress(z) {
-          var anim = zAnim(z);
-          if (!anim) return;
-          var el = performance.now() - anim.t0;
-          var fp = clamp(el / CAT_FADE, 0, 1);
-          var ease = 1 - Math.pow(1 - fp, 3); /* easeOutCubic wie bei Mailo */
-          var from = anim.from || 0;
-          zEls(z)[anim.stage].style.opacity = from + (1 - from) * ease;
-          if (el >= zDur(z)[anim.stage]) {
-            var s = anim.stage;
-            zSetAnim(z, null);
-            zSetStage(z, s);
-            zEls(z)[s].style.opacity = 1;
-            if (s >= zMax(z)) {
-              /* Enthüllung: Die andere Zone springt auf den Endstand. */
-              jumpZoneToFinal(z === "head" ? "body" : "head");
-              setStatus(zText(z)[s]);
-              if (window.__rubVibe) window.__rubVibe([30, 40, 30]);
-              if (window.__rubChime) window.__rubChime("transform");
-              fireCatReveal();
-            } else if (!maybeAdvance(z)) {
-              setStatus(zText(z)[s] + (z === "head"
-                ? " Weiter über ihren Kopf wischen …"
-                : " Weiter über ihren Bauch wischen …"));
+        function cZoneURL(z, s) {
+          return "assets/leitern/" + (z.kind === "head" ? catCfg.ladder : catCfg.ladder + "-rumpf") +
+                 "/stage-" + pad2(s) + ".webp";
+        }
+        function ensureCatImg(z) {
+          if (!catCfg) return;
+          var target = z.stage + 1;
+          if (target > cZoneMax(z) || z.imgStage === target || z.imgLoading) return;
+          z.imgLoading = true;
+          var im = new Image();
+          im.onload = function () {
+            z.imgLoading = false;
+            z.img = im; z.imgStage = target;
+            catMorphDirty = true; kick();
+          };
+          im.onerror = function () { z.imgLoading = false; };
+          im.src = cZoneURL(z, target);
+        }
+        function stampCatMask(z, x, y) {
+          var r = 50;
+          var g = z.mctx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, "rgba(255,255,255,0.34)");
+          g.addColorStop(0.7, "rgba(255,255,255,0.18)");
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          z.mctx.globalCompositeOperation = "lighter";
+          z.mctx.fillStyle = g;
+          z.mctx.beginPath(); z.mctx.arc(x, y, r, 0, 6.2832); z.mctx.fill();
+          z.mctx.globalCompositeOperation = "source-over";
+          catMorphDirty = true;
+        }
+        /* Abtastpunkte in der Figuren-Box (x 0,196–0,798, y 0,476–0,959):
+           oberer Teil = Kopf-Zone, unterer = Bauch-Zone. */
+        var catSampleCv = document.createElement("canvas");
+        catSampleCv.width = 135; catSampleCv.height = 240;
+        function buildCatSamples() {
+          CZ.head.samples = []; CZ.body.samples = [];
+          for (var y = 6; y < CH; y += 12) {
+            for (var x = 6; x < CW; x += 12) {
+              var z = zoneAt(x, y);
+              if (z === "head") CZ.head.samples.push([x, y]);
+              else if (z === "body") CZ.body.samples.push([x, y]);
             }
           }
         }
-        function jumpZoneToFinal(z) {
-          zSetAnim(z, null);
-          var els = zEls(z), max = zMax(z);
-          for (var s = 1; s <= max; s++) {
-            if (!els[s]) continue;
-            els[s].style.display = "block";
-            els[s].style.opacity = 1;
+        function catCoverage(z) {
+          if (!z.samples.length) return 0;
+          var sx = catSampleCv.getContext("2d");
+          sx.clearRect(0, 0, 135, 240);
+          sx.drawImage(z.mask, 0, 0, 135, 240);
+          var d = sx.getImageData(0, 0, 135, 240).data;
+          var hit = 0;
+          for (var i = 0; i < z.samples.length; i++) {
+            var px = Math.min(134, Math.floor(z.samples[i][0] / 4));
+            var py = Math.min(239, Math.floor(z.samples[i][1] / 4));
+            if (d[(py * 135 + px) * 4 + 3] >= 110) hit++;
           }
-          zSetStage(z, max);
+          return hit / z.samples.length;
+        }
+        function drawCatInProgress(z) {
+          if (z.stage >= cZoneMax(z) || !z.img || z.imgStage !== z.stage + 1) return;
+          catTx.clearRect(0, 0, CW, CH);
+          catTx.globalCompositeOperation = "source-over";
+          catTx.globalAlpha = 1;
+          catTx.drawImage(z.img, 0, 0, CW, CH);
+          catTx.globalCompositeOperation = "destination-in";
+          catTx.drawImage(z.mask, 0, 0);
+          catTx.globalCompositeOperation = "source-over";
+          catMoctx.drawImage(catTmp, 0, 0);
+        }
+        function renderCatMorph() {
+          catMoctx.clearRect(0, 0, CW, CH);
+          catMoctx.drawImage(catBake, 0, 0);
+          drawCatInProgress(CZ.head);
+          drawCatInProgress(CZ.body);
+          if (catFadeUntil) {
+            var fa = (catFadeUntil - performance.now()) / 180;
+            if (fa > 0) {
+              catMoctx.globalAlpha = Math.min(1, fa);
+              catMoctx.drawImage(catFadeCv, 0, 0);
+              catMoctx.globalAlpha = 1;
+            } else catFadeUntil = 0;
+          }
+        }
+        function syncCatGlobals() { headStage = CZ.head.stage; bodyStage = CZ.body.stage; }
+        function completeCatZone(z) {
+          catFadx.clearRect(0, 0, CW, CH);
+          catFadx.drawImage(catMorphCv, 0, 0);
+          catFadeUntil = performance.now() + 180;
+          if (z.img && z.imgStage === z.stage + 1) catBakx.drawImage(z.img, 0, 0, CW, CH);
+          z.stage++;
+          z.mctx.clearRect(0, 0, CW, CH);
+          z.cov = 0; z.halfAt = 0; z.startedAt = performance.now();
+          z.travel0 = z.kind === "head" ? headTravel : bodyTravel;
+          z.img = null; z.imgStage = 0;
+          syncCatGlobals();
+          if (window.__rubVibe) window.__rubVibe(14);
+          if (window.__rubChime) window.__rubChime("step");
+          var s = z.stage, max = cZoneMax(z);
+          if (s >= max) {
+            setStatus(cZoneText(z, s));
+            if (window.__rubVibe) window.__rubVibe([30, 40, 30]);
+            if (window.__rubChime) window.__rubChime("transform");
+            if (!catRevealBaking) {
+              catRevealBaking = true;
+              var other = z.kind === "head" ? CZ.body : CZ.head;
+              bakeCatRemaining(other, function () {
+                catRevealBaking = false;
+                syncCatGlobals();
+                renderCatMorph();
+                fireCatReveal();
+              });
+            }
+          } else {
+            setStatus(cZoneText(z, s) + (z.kind === "head"
+              ? " Weiter über ihren Kopf wischen …"
+              : " Weiter über ihren Bauch wischen …"));
+            ensureCatImg(z);
+          }
+          catMorphDirty = true;
+          kick();
+        }
+        function catZoneTick(z) {
+          if (z.stage >= cZoneMax(z) || catRevealBaking) return;
+          if (!z.img || z.imgStage !== z.stage + 1) { ensureCatImg(z); return; }
+          var now = performance.now();
+          if (now - z.covAt < 150) return;
+          z.covAt = now;
+          z.cov = catCoverage(z);
+          var target = z.stage + 1;
+          var hold = cZoneHold(z, target);
+          if (z.cov >= 0.5 && !z.halfAt) z.halfAt = now;
+          var need = hold ? 0.55 : 0.62;
+          var travelPasses = ((z.kind === "head" ? headTravel : bodyTravel) - z.travel0) / PASSLEN;
+          if (z.cov < need && travelPasses < 1.4) return;
+          if (hold) {
+            /* Blut-/Knochen-Stufen: Mindest-Verweildauer wie bei Mailo. */
+            if (now - z.startedAt < 1200) return;
+            if (z.halfAt && now - z.halfAt < 750) return;
+          } else if (now - z.startedAt < 300) return;
+          completeCatZone(z);
+        }
+        function bakeCatRemaining(z, done) {
+          if (z.stage >= cZoneMax(z)) { done(); return; }
+          var target = z.stage + 1;
+          var im = new Image();
+          im.onload = function () {
+            catBakx.drawImage(im, 0, 0, CW, CH);
+            z.stage++; z.img = null; z.imgStage = 0;
+            z.mctx.clearRect(0, 0, CW, CH);
+            catMorphDirty = true;
+            bakeCatRemaining(z, done);
+          };
+          im.onerror = function () { z.stage++; bakeCatRemaining(z, done); };
+          im.src = cZoneURL(z, target);
+        }
+        function resetCatMorph() {
+          catBakx.clearRect(0, 0, CW, CH);
+          var zones = [CZ.head, CZ.body];
+          for (var i = 0; i < zones.length; i++) {
+            var z = zones[i];
+            z.stage = 0; z.img = null; z.imgStage = 0; z.imgLoading = false;
+            z.mctx.clearRect(0, 0, CW, CH);
+            z.cov = 0; z.halfAt = 0; z.startedAt = performance.now();
+            z.travel0 = z.kind === "head" ? headTravel : bodyTravel;
+          }
+          catRevealBaking = false;
+          catFadeUntil = 0;
+          syncCatGlobals();
+          catMorphDirty = true;
         }
         function loop() {
-          if (headAnim) stageProgress("head");
-          if (bodyAnim) stageProgress("body");
-          if (headAnim || bodyAnim) rafId = requestAnimationFrame(loop);
+          if (catMorphDirty || performance.now() < catFadeUntil) { renderCatMorph(); catMorphDirty = false; }
+          catZoneTick(CZ.head);
+          catZoneTick(CZ.body);
+          var dwell = (CZ.head.halfAt > 0 && CZ.head.stage < cZoneMax(CZ.head)) ||
+                      (CZ.body.halfAt > 0 && CZ.body.stage < cZoneMax(CZ.body));
+          if (pointerDown || catMorphDirty || catRevealBaking || performance.now() < catFadeUntil || dwell) rafId = requestAnimationFrame(loop);
           else rafId = null;
         }
         function kick() { if (!rafId) rafId = requestAnimationFrame(loop); }
@@ -8835,9 +9184,10 @@
           var dist = Math.sqrt(ddx * ddx + ddy * ddy);
           if (dist > 0 && !catRevealed) {
             var z = zoneAt(ix, iy);
-            if (z === "head") { headTravel += dist; maybeAdvance("head"); }
-            else if (z === "body") { bodyTravel += dist; maybeAdvance("body"); }
+            if (z === "head") { headTravel += dist; stampCatMask(CZ.head, ix, iy); }
+            else if (z === "body") { bodyTravel += dist; stampCatMask(CZ.body, ix, iy); }
           }
+          kick();
           lastX = ix; lastY = iy; lastDx = dx; lastDy = dy;
         }
         stageEl.addEventListener("pointerdown", function (e) {
@@ -8862,6 +9212,24 @@
         stageEl.addEventListener("pointerup", endPointer);
         stageEl.addEventListener("pointercancel", endPointer);
         window.addEventListener("resize", cacheRect);
+        /* iOS-Härtung (wie Stufe 1): Ein nicht-passiver touchmove-
+           Listener mit preventDefault() verhindert, dass Safari die
+           Wischbewegung als Seiten-Scroll stiehlt und pointercancel
+           feuert – touch-action:none allein wird von älterem iOS
+           Safari nicht vollständig respektiert. */
+        stageEl.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+        /* Fallback für Browser ganz ohne Pointer Events: Touch-Events
+           speisen dieselbe Verarbeitungs-Funktion. */
+        if (!window.PointerEvent) {
+          stageEl.addEventListener("touchstart", function (e) {
+            if (e.touches.length === 1) handlePoint(e.touches[0], true);
+          }, { passive: true });
+          stageEl.addEventListener("touchmove", function (e) {
+            if (pointerDown && e.touches.length === 1) handlePoint(e.touches[0], false);
+          }, { passive: true });
+          stageEl.addEventListener("touchend", endPointer);
+          stageEl.addEventListener("touchcancel", endPointer);
+        }
 
         /* ---------- Enthüllung: Rig-Figur des gezogenen Tiers ----------
            Gleicher Aufbau + gleiche Leerlauf-Mathematik wie
@@ -8981,10 +9349,8 @@
           if (revealBannerEl) revealBannerEl.classList.remove("show");
           if (revealRigEl) revealRigEl.innerHTML = "";
           if (revealStatusEl) revealStatusEl.textContent = "";
-          morphLayer.innerHTML = "";
-          headEls = [null]; bodyEls = [null];
+          resetCatMorph();
           headStage = 0; bodyStage = 0;
-          headAnim = null; bodyAnim = null;
           headTravel = 0; bodyTravel = 0;
           catAnimal = null; catCfg = null; catRevealed = false;
           if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
