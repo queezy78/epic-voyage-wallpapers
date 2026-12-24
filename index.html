@@ -644,6 +644,7 @@
 
       /* ---------- Wardrobe: one row per category, pieces as previews ---------- */
       .du-cats { display: flex; flex-direction: column; gap: 16px; margin-bottom: 18px; }
+      .du-cats[hidden] { display: none; }
       .du-cat-label {
         font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
         color: var(--muted); margin: 0 0 8px;
@@ -685,6 +686,39 @@
          explains why. The piece selection itself is kept untouched. */
       .du-cat-row.is-disabled .du-opts { opacity: 0.38; pointer-events: none; filter: grayscale(0.5); }
       .du-super-note { color: var(--champagne); font-weight: 700; font-size: 0.92rem; margin: 8px 0 0; }
+
+      /* ---------- The Cat: a second, fully dressable figure ----------
+         Her own layer stack (#duCatStack) inside the same stage frame,
+         in front of Mailo at the right; she is a bit smaller and Mailo
+         shifts slightly left (his stack narrows) while she is on. Same
+         mechanics as Mailo's stack: cut-out base + transparent garment
+         layers in one fixed order, breathing as one picture. */
+      .du-stack { transition: width 0.35s ease; }
+      .du-stack.with-cat { right: auto; width: 79%; }
+      .du-cat-stack {
+        position: absolute; right: 0; bottom: 0; width: 58%; aspect-ratio: 4 / 5;
+        z-index: 2; cursor: pointer; will-change: transform;
+        animation: kb-natural 6.1s ease-in-out infinite alternate;
+      }
+      .du-cat-stack[hidden] { display: none; }
+      .du-cat-stack img {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: cover; display: block;
+      }
+      /* The figure currently being edited carries a subtle gold outline */
+      .du-stack.editing { box-shadow: inset 0 0 0 2px rgba(232,213,168,0.85), inset 0 0 22px rgba(198,161,91,0.25); }
+      .du-cat-stack.editing { box-shadow: inset 0 0 0 2px rgba(232,213,168,0.9), inset 0 0 22px rgba(198,161,91,0.3); border-radius: 14px; }
+      .du-editing-label {
+        margin: 12px 0 0; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em;
+        text-transform: uppercase; color: var(--champagne);
+      }
+      .du-editing-label[hidden] { display: none; }
+      .du-cat-toggle-row { margin-top: 14px; }
+      /* The cat in the Step 2 phone preview: her own stack in front of
+         Mailo, freely draggable, selectable like him. */
+      .cp-cat { z-index: 2; }
+      .cp-cat[hidden] { display: none; }
+      .cp-mailo.cp-sel { box-shadow: inset 0 0 0 2px rgba(232,213,168,0.9); }
 
       /* ---------- Mailo in the cart: dress him, add him, get the wallpaper ---------- */
       .du-cart-box { margin-top: 18px; padding-top: 18px; border-top: 1px dashed rgba(198,161,91,0.4); }
@@ -1069,6 +1103,7 @@
         .rv { opacity: 1; transform: none; transition: none; }
         .mini-mailo.jump .mm-btn { animation: none; }
         .du-stack { animation: none !important; }
+        .du-cat-stack { animation: none !important; }
         .lb-stack { animation: none !important; }
         .lb-layer { transition: none; }
         .du-layer { transition: none; }
@@ -1494,6 +1529,13 @@
     max-width:400px;margin:14px auto 0;width:100%;
     text-decoration:none;
   }
+  /* Karten-Foto-Editor: Die Karte (Slab/Label/Note) bleibt fix – nur
+     der Hintergrund des Fotos darin lässt sich wechseln; daraus wird
+     ein zweiter Download (das reine Wallpaper ohne Karten-Rand). */
+  #cardEditor{margin-top:20px;text-align:center;}
+  #cardEditor[hidden]{display:none;}
+  #cardPhotoCanvas{width:min(300px,84vw);height:auto;display:block;margin:0 auto 12px;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.4);}
+  #wallDl{margin-top:12px;}
     </style>
   </head>
   <body>
@@ -1621,6 +1663,7 @@
                   <button type="button" data-du-style="anime" aria-pressed="false">✨ Anime</button>
                 </div>
                 <p class="du-hint" style="text-align:left">Two Mailos, one wardrobe — switching the style keeps your outfit on. Anime starts in his Tilt pose, Normal in Normales Sitzen.</p>
+                <div id="duMailoControls">
                 <p class="du-cat-label" style="margin-top:16px">😊 Face — his expression</p>
                 <div class="seg" id="duExprSeg" role="group" aria-label="Mailo's facial expression">
                   <button type="button" data-du-expr="happy" aria-pressed="false">😄 Happy</button>
@@ -1636,6 +1679,7 @@
                   <button type="button" data-du-cut="bg" aria-pressed="false">With background</button>
                 </div>
                 <p class="du-hint" style="text-align:left">Standard: Mailo cut out, no black background — the same choice carries into Step 2, the cart and your download.</p>
+                </div>
               </div>
               <figcaption>Mailo — hiding in the last motif of every set</figcaption>
             </figure>
@@ -1668,9 +1712,13 @@
                   <div class="cp-tint" id="cpTint"></div>
                 </div>
                 <div class="cp-ground" id="cpGround" aria-hidden="true"></div>
+                <div class="cp-ground" id="cpCatGround" aria-hidden="true" hidden></div>
                 <div class="cp-shadow" id="cpShadow" hidden></div>
                 <div class="cp-mailo pos-bottom cutout" id="cpMailo">
                   <img id="cpPose" src="assets/pose-sitznormal-base-neutral-cutout.webp" alt="Mailo on your chosen wallpaper background" draggable="false" />
+                </div>
+                <div class="cp-mailo cp-cat cutout" id="cpCat" hidden>
+                  <img id="cpCatPose" src="assets/cat-pose-sitznormal-base-neutral-cutout.webp" alt="The cat on your chosen wallpaper background" draggable="false" />
                 </div>
                 <div class="cp-fx" id="cpFx" aria-hidden="true">
                   <i style="--x:10%;--b:12%;--s:7px;--t:4.4s;--d:0s;--o:.9;--rise:300px;--drift:16px"></i>
@@ -2048,6 +2096,18 @@
                   <div id="rubCard" hidden>
                     <img id="rubCardImg" alt="Your graded collector card" />
                     <a class="btn btn-primary card-dl" id="cardDl" href="#" download>Download your Collector Card 🎴</a>
+                  </div>
+                  <div id="cardEditor" hidden>
+                    <p class="melt-status">🎨 Photo background — your card stays exactly as graded. Only the photo changes: pick a backdrop, then download the photo as a wallpaper.</p>
+                    <canvas id="cardPhotoCanvas" width="540" height="960"></canvas>
+                    <div class="seg rbg-seg" id="cbgSeg" role="group" aria-label="Photo background category">
+                      <button type="button" data-cbg-cat="mailobg" aria-pressed="true">🐶 Für Mailo gemacht</button>
+                      <button type="button" data-cbg-cat="sets" aria-pressed="false">Sets</button>
+                    </div>
+                    <select class="bg-select" id="cbgSetSelect" aria-label="Choose a wallpaper set" hidden></select>
+                    <div class="bg-thumbs rbg-thumbs" id="cbgThumbs" aria-label="Choose a photo background"></div>
+                    <button class="du-btn util" type="button" id="cbgOriginal" style="margin-top:10px">↺ Original photo</button>
+                    <a class="btn btn-primary card-dl" id="wallDl" href="#" download>Download Wallpaper 🖼️</a>
                   </div>
                 </div>
                 <div id="rubStage2Wrap">
@@ -3455,6 +3515,432 @@
 
     <script>
       /* ================================================================
+         5c) The Cat — a second, fully dressable figure in Step 1.
+         She is Mailo's companion: her own layer stack (#duCatStack)
+         inside the same stage frame, her own poses (Normales Sitzen,
+         Stehen, Liegen, Superman), her own three expressions and her
+         own wardrobe — the same pieces as Mailo's (same names), plus
+         her collar, and no joint and no pistol. Superman wears his
+         suit instead of a top, exactly like Mailo. Her state is fully
+         independent of Mailo's: { on, pose, expression, pieces },
+         published as window.MailoCat with a "mailo-cat-change" event
+         on every change, so Step 2, the cart and the download can
+         take her along. While she is off, NOTHING on this page
+         changes — Mailo's controls, the Hidden Feature unlock, the
+         banner and the feature buttons behave exactly as before.
+         A missing cat file never breaks the page: a layer image
+         that fails to load simply hides itself.
+         ================================================================ */
+      (function () {
+        var inner = document.getElementById("duInner");
+        var mailoStack = document.getElementById("duStack");
+        var styleSeg = document.getElementById("duStyleSeg");
+        var mailoControls = document.getElementById("duMailoControls");
+        var catsEl = document.getElementById("duCats");
+        var status = document.getElementById("duStatus");
+        if (!inner || !mailoStack || !styleSeg || !catsEl) return;
+
+        /* Drawn icons, same gold line style as Mailo's categories,
+           plus the cat herself and her collar. */
+        var ICONS = {
+          cat: '<path d="M5.2 4.2 8 6.4a8.2 8.2 0 0 1 8 0l2.8-2.2-.5 4.1a7.6 7.6 0 1 1-12.6 0z"/><path d="M9.2 12.2h.01M14.8 12.2h.01"/><path d="M11 14.6c.3.3.7.4 1 .4s.7-.1 1-.4M2.8 10.6l3.4.7M3.4 14.4l3.2-.5M21.2 10.6l-3.4.7M20.6 14.4l-3.2-.5"/>',
+          cap: '<path d="M4 14.5c.6-3.9 3.9-6.3 8-6.3s7.4 2.4 8 6.3"/><path d="M2.5 14.5h19v2.3a1.2 1.2 0 0 1-1.2 1.2H3.7a1.2 1.2 0 0 1-1.2-1.2z"/><path d="M12 8.2V6"/>',
+          glasses: '<rect x="2.8" y="10" width="7.4" height="5.6" rx="2.4"/><rect x="13.8" y="10" width="7.4" height="5.6" rx="2.4"/><path d="M10.2 12.2c.8-.9 2.8-.9 3.6 0M2.8 11 1.6 8.6M21.2 11l1.2-2.4"/>',
+          top: '<path d="M8.2 4.2 3.6 7.2l2 3.6 1.9-1.3v10.3h9V9.5l1.9 1.3 2-3.6-4.6-3c-.6 1.3-2.1 2.1-3.8 2.1s-3.2-.8-3.8-2.1z"/>',
+          shoes: '<path d="M3 16.8V9.2l3.8 1.4 3.4-2.3c1 2.2 2.7 3.9 5 4.9 1.8.8 3.4 1.2 5.3 1.5l.5.1v2z"/><path d="M3 19.8h18"/><path d="M7.5 13.2l1.8.8M9.8 11.4l1.8.9"/>',
+          star: '<path d="M12 3.8l2.4 5 5.5.7-4.1 3.8 1.1 5.4L12 16l-4.9 2.7 1.1-5.4L4.1 9.5l5.5-.7z"/>',
+          watch: '<rect x="9.2" y="2.6" width="5.6" height="4" rx="1"/><rect x="9.2" y="17.4" width="5.6" height="4" rx="1"/><circle cx="12" cy="12" r="5.3"/><path d="M12 9.5V12l1.7 1.1"/>',
+          chain: '<path d="M10.2 13.8a4.1 4.1 0 0 0 5.7 0l2.9-2.9a4.12 4.12 0 1 0-5.8-5.8l-1.4 1.4"/><path d="M13.8 10.2a4.1 4.1 0 0 0-5.7 0l-2.9 2.9a4.12 4.12 0 1 0 5.8 5.8l1.4-1.4"/>',
+          grillz: '<path d="M7.2 3.8C5.1 3.8 3.9 5.5 4.2 8c.2 1.9.9 3.2 1.2 5 .3 1.6.5 5.1 2 5.1 1.3 0 1.3-2.7 2.6-2.7s1.3 2.7 2.6 2.7c1.5 0 1.7-3.5 2-5.1.3-1.8 1-3.1 1.2-5 .3-2.5-.9-4.2-3-4.2-1.9 0-2.7 1-4.8 1s-2.9-1-4.8-1z"/><path d="M4.7 10.4h14.6M5.5 13.4h13"/>',
+          bowtie: '<path d="M3.6 8.2 10.8 12 3.6 15.8zM20.4 8.2 13.2 12l7.2 3.8z"/><rect x="10.3" y="9.9" width="3.4" height="4.2" rx="1.1"/>',
+          headphones: '<path d="M4 16.8v-2.3a8 8 0 0 1 16 0v2.3"/><rect x="2.8" y="13.8" width="4.4" height="6.8" rx="2"/><rect x="16.8" y="13.8" width="4.4" height="6.8" rx="2"/>',
+          bandana: '<path d="M4 12.6c.9-4 4.1-6.4 8-6.4s7.1 2.4 8 6.4c-2.6-1.1-5.2-1.7-8-1.7s-5.4.6-8 1.7z"/><path d="M12 11.2 9.9 16.8l2.1 2.4 2.1-2.4z"/>',
+          collar: '<path d="M4.6 5.4c2.1 2.9 4.6 4.3 7.4 4.3s5.3-1.4 7.4-4.3l1.5 3.5C18.3 12.3 15.3 13.7 12 13.7S5.7 12.3 3.1 8.9z"/><circle cx="12" cy="17" r="2.2"/>'
+        };
+        function iconSvg(key) {
+          return '<svg class="cat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[key] || '') + '</svg>';
+        }
+
+        var CAT_POSES = [
+          { key: "sitznormal", name: "Normales Sitzen" },
+          { key: "stehen", name: "Stehen" },
+          { key: "liegen", name: "Liegen" },
+          { key: "superman", name: "Superman" }
+        ];
+        var CATS = [
+          { id: "cap", label: "Cap", icon: "cap", options: [
+            { part: "cap-1", name: "Red Swoosh" },
+            { part: "cap-2", name: "Black" },
+            { part: "cap-3", name: "White Adidas" },
+            { part: "cap-4", name: "Backwards" },
+            { part: "cap-5", name: "Beanie" } ] },
+          { id: "glasses", label: "Shades", icon: "glasses", options: [
+            { part: "glasses-1", name: "Wayfarer" },
+            { part: "glasses-2", name: "Gold Aviator" },
+            { part: "glasses-3", name: "Round" },
+            { part: "glasses-4", name: "Retro" },
+            { part: "glasses-5", name: "Sport" } ] },
+          { id: "top", label: "Top", icon: "top", options: [
+            { part: "shirt-1", name: "White Tee" },
+            { part: "shirt-2", name: "Black Tee" },
+            { part: "shirt-3", name: "Red Tee" },
+            { part: "shirt-4", name: "Sweatshirt" },
+            { part: "hoodie", name: "Black Hoodie" },
+            { part: "hoodie-up", name: "Hoodie Up" } ] },
+          { id: "shoes", label: "Shoes", icon: "shoes", options: [
+            { part: "shoes-1", name: "Nike · Red" },
+            { part: "shoes-2", name: "Adidas · White" },
+            { part: "shoes-3", name: "Vans · Check" },
+            { part: "shoes-4", name: "High-Tops" },
+            { part: "shoes-5", name: "Boots" } ] }
+        ];
+        var EXTRAS = [
+          { part: "watch", name: "Gold Watch", icon: "watch" },
+          { part: "chain", name: "Gold Chain", icon: "chain" },
+          { part: "grillz", name: "Grillz", icon: "grillz" },
+          { part: "bowtie", name: "Bow Tie", icon: "bowtie" },
+          { part: "headphones", name: "Headphones", icon: "headphones" },
+          { part: "bandana", name: "Bandana", icon: "bandana" },
+          { part: "collar", name: "Collar", icon: "collar" }
+        ];
+        var PART_NAME = {};
+        CATS.forEach(function (c) { c.options.forEach(function (o) { PART_NAME[o.part] = o.name; }); });
+        EXTRAS.forEach(function (x) { PART_NAME[x.part] = x.name; });
+        var TOP_PARTS = ["shirt-1", "shirt-2", "shirt-3", "shirt-4", "hoodie", "hoodie-up"];
+        /* Stacking order, bottom → top: shoes → top → chain, bow tie,
+           bandana & collar → watch → grillz → shades → headphones → cap. */
+        var STACK = ["shoes-1", "shoes-2", "shoes-3", "shoes-4", "shoes-5",
+                     "shirt-1", "shirt-2", "shirt-3", "shirt-4", "hoodie", "hoodie-up",
+                     "chain", "bowtie", "bandana", "collar", "watch", "grillz",
+                     "glasses-1", "glasses-2", "glasses-3", "glasses-4", "glasses-5",
+                     "headphones",
+                     "cap-1", "cap-2", "cap-3", "cap-4", "cap-5"];
+
+        function emptyPieces() {
+          return { cap: null, glasses: null, top: null, shoes: null,
+                   watch: false, chain: false, grillz: false, bowtie: false,
+                   headphones: false, bandana: false, collar: false };
+        }
+        var cat = { on: false, pose: "sitznormal", expression: "neutral", pieces: emptyPieces() };
+        var target = "mailo"; /* "mailo" | "cat" — who the controls edit */
+
+        function exprSuffix(e) { return e === "happy" ? "" : "-" + e; }
+        function catBaseSrc() {
+          return "assets/cat-pose-" + cat.pose + "-base" + exprSuffix(cat.expression) + "-cutout.webp";
+        }
+        /* Her Angry grillz layer exists for Normales Sitzen and
+           Superman — painted onto the angry mouth, like Mailo's. */
+        function catPartFile(part) {
+          if (part === "grillz" && cat.expression === "angry" &&
+              (cat.pose === "sitznormal" || cat.pose === "superman")) return "grillz-angry";
+          return part;
+        }
+        function catLayerSrc(part) {
+          return "assets/cat-pose-" + cat.pose + "-part-" + catPartFile(part) + ".webp";
+        }
+        function poseName() {
+          for (var i = 0; i < CAT_POSES.length; i++) if (CAT_POSES[i].key === cat.pose) return CAT_POSES[i].name;
+          return CAT_POSES[0].name;
+        }
+        function snapshot() { return JSON.parse(JSON.stringify(cat)); }
+        function publish() {
+          window.MailoCat = snapshot();
+          document.dispatchEvent(new CustomEvent("mailo-cat-change", { detail: snapshot() }));
+        }
+
+        /* ---------- Her stack on the stage ---------- */
+        var catStack = document.createElement("div");
+        catStack.className = "du-cat-stack";
+        catStack.id = "duCatStack";
+        catStack.hidden = true;
+        catStack.setAttribute("role", "button");
+        catStack.setAttribute("aria-label", "Edit the cat");
+        var catBase = document.createElement("img");
+        catBase.className = "du-base";
+        catBase.src = catBaseSrc();
+        catBase.alt = "The cat — a grey-brown tortoiseshell tabby, sitting normally";
+        catBase.draggable = false;
+        catBase.addEventListener("error", function () { catBase.style.display = "none"; });
+        catBase.addEventListener("load", function () { catBase.style.display = ""; });
+        catStack.appendChild(catBase);
+        var layerEls = {};
+        STACK.forEach(function (part) {
+          var img = document.createElement("img");
+          img.className = "du-layer";
+          img.alt = "";
+          img.draggable = false;
+          img.decoding = "async";
+          img.setAttribute("aria-hidden", "true");
+          img.addEventListener("error", function () { img.classList.remove("on"); img.style.display = "none"; });
+          img.addEventListener("load", function () { img.style.display = ""; });
+          catStack.appendChild(img);
+          layerEls[part] = img;
+        });
+        inner.appendChild(catStack);
+
+        /* ---------- Toggle button + editing label + her panel,
+           directly under the Style segment ---------- */
+        var toggleRow = document.createElement("div");
+        toggleRow.className = "du-cat-toggle-row";
+        var toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "du-btn";
+        toggleBtn.id = "duCatToggle";
+        toggleBtn.setAttribute("aria-pressed", "false");
+        toggleBtn.innerHTML = iconSvg("cat") + "The Cat";
+        toggleRow.appendChild(toggleBtn);
+        var editLabel = document.createElement("p");
+        editLabel.className = "du-editing-label";
+        editLabel.id = "duEditingLabel";
+        editLabel.hidden = true;
+        editLabel.setAttribute("role", "status");
+        toggleRow.appendChild(editLabel);
+        styleSeg.parentNode.insertBefore(toggleRow, styleSeg.nextSibling);
+
+        var panel = document.createElement("div");
+        panel.id = "duCatPanel";
+        panel.hidden = true;
+        var faceLab = document.createElement("p");
+        faceLab.className = "du-cat-label";
+        faceLab.style.marginTop = "16px";
+        faceLab.textContent = "😊 Face — her expression";
+        panel.appendChild(faceLab);
+        var exprSeg = document.createElement("div");
+        exprSeg.className = "seg";
+        exprSeg.setAttribute("role", "group");
+        exprSeg.setAttribute("aria-label", "The cat's facial expression");
+        var exprBtns = [];
+        [["happy", "😄 Happy"], ["neutral", "😐 Neutral"], ["angry", "😠 Angry"]].forEach(function (pair) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("data-cat-expr", pair[0]);
+          b.setAttribute("aria-pressed", pair[0] === cat.expression ? "true" : "false");
+          b.textContent = pair[1];
+          b.addEventListener("click", function () { cat.expression = pair[0]; renderCat(); });
+          exprSeg.appendChild(b);
+          exprBtns.push(b);
+        });
+        panel.appendChild(exprSeg);
+        var poseLab = document.createElement("p");
+        poseLab.className = "du-cat-label";
+        poseLab.style.marginTop = "16px";
+        poseLab.textContent = "🐾 Pose — how should the cat pose?";
+        panel.appendChild(poseLab);
+        var poseSeg = document.createElement("div");
+        poseSeg.className = "seg";
+        poseSeg.setAttribute("role", "group");
+        poseSeg.setAttribute("aria-label", "Choose the cat's pose");
+        poseSeg.style.flexWrap = "wrap";
+        var poseBtns = [];
+        CAT_POSES.forEach(function (p) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("data-cat-pose", p.key);
+          b.setAttribute("aria-pressed", p.key === cat.pose ? "true" : "false");
+          b.textContent = p.name;
+          b.addEventListener("click", function () { cat.pose = p.key; renderCat(); });
+          poseSeg.appendChild(b);
+          poseBtns.push(b);
+        });
+        panel.appendChild(poseSeg);
+        var panelHint = document.createElement("p");
+        panelHint.className = "du-hint";
+        panelHint.style.textAlign = "left";
+        panelHint.textContent = "Her wardrobe is on the right — same pieces as Mailo's, plus her collar. Only Superman wears his suit instead of a top.";
+        panel.appendChild(panelHint);
+        toggleRow.parentNode.insertBefore(panel, toggleRow.nextSibling);
+
+        /* ---------- Her wardrobe (right column, swaps with Mailo's) ---------- */
+        var catCats = document.createElement("div");
+        catCats.className = "du-cats";
+        catCats.id = "duCatCats";
+        catCats.hidden = true;
+        var optBtns = [];
+        var extraBtns = [];
+        var catRows = {};
+        function makeOpt(c, opt) {
+          var wrap = document.createElement("div");
+          wrap.className = "du-opt-wrap";
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "du-opt" + (opt ? "" : " off");
+          b.setAttribute("aria-pressed", "false");
+          b.setAttribute("aria-label", opt ? c.label + ": " + opt.name : c.label + ": none");
+          if (opt) {
+            var im = document.createElement("img");
+            im.src = "assets/cat-thumb-" + opt.part + ".jpg";
+            im.alt = "";
+            im.loading = "lazy";
+            im.addEventListener("error", function () { im.style.display = "none"; });
+            b.appendChild(im);
+          } else {
+            b.textContent = "✕";
+          }
+          var nm = document.createElement("span");
+          nm.className = "du-opt-name";
+          nm.textContent = opt ? opt.name : "Off";
+          wrap.appendChild(b);
+          wrap.appendChild(nm);
+          (function (catId, part) {
+            b.addEventListener("click", function () { cat.pieces[catId] = part; renderCat(); });
+          })(c.id, opt ? opt.part : null);
+          optBtns.push({ btn: b, wrap: wrap, catId: c.id, part: opt ? opt.part : null });
+          return wrap;
+        }
+        CATS.forEach(function (c) {
+          var row = document.createElement("div");
+          row.className = "du-cat-row";
+          var lab = document.createElement("p");
+          lab.className = "du-cat-label";
+          lab.innerHTML = iconSvg(c.icon) + c.label;
+          row.appendChild(lab);
+          var opts = document.createElement("div");
+          opts.className = "du-opts";
+          opts.appendChild(makeOpt(c, null));
+          c.options.forEach(function (o) { opts.appendChild(makeOpt(c, o)); });
+          row.appendChild(opts);
+          var note = null;
+          if (c.id === "top") {
+            note = document.createElement("p");
+            note.className = "du-super-note";
+            note.textContent = "Superman trägt seinen Anzug.";
+            note.hidden = true;
+            row.appendChild(note);
+          }
+          catRows[c.id] = { row: row, note: note };
+          catCats.appendChild(row);
+        });
+        (function () {
+          var row = document.createElement("div");
+          var lab = document.createElement("p");
+          lab.className = "du-cat-label";
+          lab.innerHTML = iconSvg("star") + "Extras — mix as many as you like";
+          row.appendChild(lab);
+          var opts = document.createElement("div");
+          opts.className = "du-opts";
+          EXTRAS.forEach(function (x) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "du-btn";
+            b.setAttribute("aria-pressed", "false");
+            b.innerHTML = iconSvg(x.icon) + x.name;
+            (function (part) {
+              b.addEventListener("click", function () { cat.pieces[part] = !cat.pieces[part]; renderCat(); });
+            })(x.part);
+            extraBtns.push({ btn: b, part: x.part });
+            opts.appendChild(b);
+          });
+          row.appendChild(opts);
+          catCats.appendChild(row);
+        })();
+        catsEl.parentNode.insertBefore(catCats, catsEl.nextSibling);
+
+        /* ---------- Editing target: Mailo or the cat ---------- */
+        function setTarget(t) {
+          target = (t === "cat" && cat.on) ? "cat" : "mailo";
+          var editingCat = target === "cat";
+          if (mailoControls) mailoControls.hidden = editingCat;
+          panel.hidden = !editingCat;
+          catsEl.hidden = editingCat;
+          catCats.hidden = !editingCat;
+          editLabel.hidden = !cat.on;
+          editLabel.textContent = editingCat ? "Now editing: the Cat" : "Now editing: Mailo";
+          mailoStack.classList.toggle("editing", cat.on && !editingCat);
+          catStack.classList.toggle("editing", editingCat);
+          if (editingCat) updateCatStatus();
+        }
+        function updateCatStatus() {
+          if (!status) return;
+          var worn = [];
+          CATS.forEach(function (c) { if (cat.pieces[c.id] && !(cat.pose === "superman" && c.id === "top")) worn.push(PART_NAME[cat.pieces[c.id]]); });
+          EXTRAS.forEach(function (x) { if (cat.pieces[x.part]) worn.push(x.name); });
+          status.textContent = worn.length
+            ? "The Cat's mix: " + worn.join(" · ") + " — looking sharp."
+            : "Pure cat — nothing on, all whiskers.";
+        }
+
+        /* ---------- Render her stack + controls ---------- */
+        var shownKey = null;
+        function renderCat() {
+          catStack.hidden = !cat.on;
+          mailoStack.classList.toggle("with-cat", cat.on);
+          toggleBtn.setAttribute("aria-pressed", cat.on ? "true" : "false");
+          var k = cat.pose + "|" + cat.expression;
+          if (k !== shownKey) {
+            shownKey = k;
+            catBase.src = catBaseSrc();
+            catBase.alt = "The cat — a grey-brown tortoiseshell tabby, " + poseName() + " pose";
+            STACK.forEach(function (part) {
+              if (cat.pose === "superman" && TOP_PARTS.indexOf(part) !== -1) {
+                layerEls[part].removeAttribute("src");
+                layerEls[part].classList.remove("on");
+              } else {
+                layerEls[part].src = catLayerSrc(part);
+              }
+            });
+          }
+          var sup = cat.pose === "superman";
+          var active = {};
+          CATS.forEach(function (c) { if (cat.pieces[c.id]) active[cat.pieces[c.id]] = true; });
+          EXTRAS.forEach(function (x) { if (cat.pieces[x.part]) active[x.part] = true; });
+          STACK.forEach(function (part) {
+            layerEls[part].classList.toggle("on", !!active[part] && !(sup && TOP_PARTS.indexOf(part) !== -1));
+          });
+          if (catRows.top) {
+            catRows.top.row.classList.toggle("is-disabled", sup);
+            if (catRows.top.note) catRows.top.note.hidden = !sup;
+            catRows.top.row.querySelectorAll("button").forEach(function (b) { b.disabled = sup; });
+          }
+          optBtns.forEach(function (o) {
+            var on = o.part === null ? cat.pieces[o.catId] === null : cat.pieces[o.catId] === o.part;
+            o.btn.setAttribute("aria-pressed", on ? "true" : "false");
+            o.wrap.classList.toggle("on", on);
+          });
+          extraBtns.forEach(function (x) { x.btn.setAttribute("aria-pressed", cat.pieces[x.part] ? "true" : "false"); });
+          exprBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-cat-expr") === cat.expression ? "true" : "false"); });
+          poseBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-cat-pose") === cat.pose ? "true" : "false"); });
+          if (target === "cat") updateCatStatus();
+          publish();
+        }
+
+        /* ---------- Toggle + figure taps ---------- */
+        toggleBtn.addEventListener("click", function () {
+          if (!cat.on) { cat.on = true; renderCat(); setTarget("cat"); }
+          else if (target !== "cat") { setTarget("cat"); }
+          else { cat.on = false; renderCat(); setTarget("mailo"); }
+        });
+        catStack.addEventListener("click", function () { setTarget("cat"); });
+        mailoStack.addEventListener("click", function () { setTarget("mailo"); });
+
+        /* Surprise & reset follow the figure being edited: while the
+           cat is the target they dress HER; Mailo's own handlers keep
+           working untouched whenever he is the target (or she is off). */
+        document.addEventListener("click", function (e) {
+          if (target !== "cat" || !e.target || !e.target.id) return;
+          if (e.target.id !== "duSurprise" && e.target.id !== "duReset") return;
+          e.stopPropagation();
+          e.preventDefault();
+          if (e.target.id === "duReset") {
+            cat.pieces = emptyPieces();
+          } else {
+            var s = emptyPieces(), any = false;
+            CATS.forEach(function (c) {
+              if (Math.random() < 0.78) { s[c.id] = c.options[Math.floor(Math.random() * c.options.length)].part; any = true; }
+            });
+            EXTRAS.forEach(function (x) { if (Math.random() < 0.35) { s[x.part] = true; any = true; } });
+            if (!any) s.cap = "cap-1";
+            cat.pieces = s;
+          }
+          renderCat();
+        }, true);
+
+        renderCat();
+        setTarget("mailo");
+      })();
+    </script>
+
+    <script>
+      /* ================================================================
          5b) Looks banner — the showcase at the very top of the page.
          A pure display: it cycles through the six looks on its own
          (a new look every 3 seconds, 1 → 2 → 3 → 4 → 5 → 6 → 1 …),
@@ -3693,6 +4179,56 @@
         }
         function poseBase(key) { return baseSrcFor(curStyle, curExpr, key, false); }
         function layerSrc(key, part) { return layerSrcFor(curStyle, curExpr, key, part); }
+        /* ---------- The Cat (Step 1's second figure) ----------
+           Her files follow their own scheme:
+             assets/cat-pose-<pose>-base[-neutral|-angry][-cutout].webp
+             assets/cat-pose-<pose>-part-<part>.webp
+           Poses: sitznormal / stehen / liegen / superman. Her Angry
+           grillz layer (grillz-angry) exists for sitznormal and
+           superman. Superman never renders a top — his suit is the
+           pose, exactly like Mailo. Her live state arrives via
+           window.MailoCat / the "mailo-cat-change" event. */
+        var CAT_STACK = ["shoes-1", "shoes-2", "shoes-3", "shoes-4", "shoes-5",
+                         "shirt-1", "shirt-2", "shirt-3", "shirt-4", "hoodie", "hoodie-up",
+                         "chain", "bowtie", "bandana", "collar", "watch", "grillz",
+                         "glasses-1", "glasses-2", "glasses-3", "glasses-4", "glasses-5",
+                         "headphones",
+                         "cap-1", "cap-2", "cap-3", "cap-4", "cap-5"];
+        var CAT_POSE_NAME = { sitznormal: "Normales Sitzen", stehen: "Stehen", liegen: "Liegen", superman: "Superman" };
+        var CAT_PART_NAME = { "cap-1": "Red Swoosh", "cap-2": "Black", "cap-3": "White Adidas", "cap-4": "Backwards", "cap-5": "Beanie",
+          "glasses-1": "Wayfarer", "glasses-2": "Gold Aviator", "glasses-3": "Round", "glasses-4": "Retro", "glasses-5": "Sport",
+          "shirt-1": "White Tee", "shirt-2": "Black Tee", "shirt-3": "Red Tee", "shirt-4": "Sweatshirt", "hoodie": "Black Hoodie", "hoodie-up": "Hoodie Up",
+          "shoes-1": "Nike · Red", "shoes-2": "Adidas · White", "shoes-3": "Vans · Check", "shoes-4": "High-Tops", "shoes-5": "Boots",
+          "watch": "Gold Watch", "chain": "Gold Chain", "grillz": "Grillz", "bowtie": "Bow Tie", "headphones": "Headphones", "bandana": "Bandana", "collar": "Collar" };
+        function catBaseSrcFor(cpose, expr, cut) {
+          return "assets/cat-pose-" + cpose + "-base" + exprSuffixFor(expr) + (cut ? "-cutout" : "") + ".webp";
+        }
+        function catLayerSrcFor(cpose, expr, part) {
+          if (part === "grillz" && expr === "angry" && (cpose === "sitznormal" || cpose === "superman")) part = "grillz-angry";
+          return "assets/cat-pose-" + cpose + "-part-" + part + ".webp";
+        }
+        function catActiveParts(pieces, forPose) {
+          var act = {};
+          pieces = pieces || {};
+          if (pieces.cap) act[pieces.cap] = true;
+          if (pieces.glasses) act[pieces.glasses] = true;
+          if (pieces.top && forPose !== "superman") act[pieces.top] = true;
+          if (pieces.shoes) act[pieces.shoes] = true;
+          ["watch", "chain", "grillz", "bowtie", "headphones", "bandana", "collar"].forEach(function (k) { if (pieces[k]) act[k] = true; });
+          return CAT_STACK.filter(function (p) { return act[p]; });
+        }
+        function catNames(cat) {
+          var names = [];
+          if (!cat || !cat.pieces) return names;
+          ["cap", "glasses", "top", "shoes"].forEach(function (k) {
+            if (cat.pieces[k] && !(cat.pose === "superman" && k === "top")) names.push(CAT_PART_NAME[cat.pieces[k]]);
+          });
+          ["watch", "chain", "grillz", "bowtie", "headphones", "bandana", "collar"].forEach(function (k) {
+            if (cat.pieces[k]) names.push(CAT_PART_NAME[k]);
+          });
+          return names.filter(Boolean);
+        }
+        function catState() { return window.MailoCat && window.MailoCat.on ? window.MailoCat : null; }
         function cutoutSrc(key) { return baseSrcFor(curStyle, curExpr, key, true); }
         function cutoutSrcFor(st, expr, key) { return baseSrcFor(st, expr, key, true); }
         /* Cut-out availability is probed once per style/expression/
@@ -3756,6 +4292,9 @@
         var cpFx = document.getElementById("cpFx");
         var cpFrame = document.getElementById("cpFrame");
         var cpShadow = document.getElementById("cpShadow");
+        var cpCat = document.getElementById("cpCat");
+        var cpCatPose = document.getElementById("cpCatPose");
+        var cpCatGround = document.getElementById("cpCatGround");
 
         /* Step 4 styling state — everything the buyer can tune. It is
            published with every render (window.MailoStudio.settings),
@@ -3781,6 +4320,100 @@
           cpMailo.appendChild(im);
           cpLayers[part] = im;
         });
+
+        /* The cat's layer stack inside the preview — same mechanics
+           as Mailo's, fed by window.MailoCat. A layer file that
+           fails to load hides itself instead of showing broken. */
+        var cpCatLayers = {};
+        CAT_STACK.forEach(function (part) {
+          var im = document.createElement("img");
+          im.className = "du-layer";
+          im.alt = "";
+          im.setAttribute("aria-hidden", "true");
+          im.addEventListener("error", function () { im.classList.remove("on"); im.style.display = "none"; });
+          im.addEventListener("load", function () { im.style.display = ""; });
+          cpCat.appendChild(im);
+          cpCatLayers[part] = im;
+        });
+        cpCatPose.addEventListener("error", function () { cpCatPose.style.display = "none"; });
+        cpCatPose.addEventListener("load", function () { cpCatPose.style.display = ""; });
+        /* Her own placement in Step 2: a bit smaller than Mailo,
+           right side, bottom-anchored — freely draggable like him.
+           The size slider steers whichever figure is selected;
+           Mailo is the default selection. */
+        var catPlace = { size: 0.62, fx: null, fy: null };
+        var cpSelected = "mailo"; /* "mailo" | "cat" */
+        function catCenter() {
+          return mailoCenter({ size: catPlace.size, fx: catPlace.fx, fy: catPlace.fy, hpos: "right" }, "bottom");
+        }
+        function catSnapshotForStudio() {
+          var cs = catState();
+          if (!cs) return null;
+          var snap = JSON.parse(JSON.stringify(cs));
+          snap.size = catPlace.size;
+          snap.fx = catPlace.fx;
+          snap.fy = catPlace.fy;
+          return snap;
+        }
+        var cpCatKey = null;
+        function applyCatStyle() {
+          var cs = catState();
+          cpCat.hidden = !cs;
+          cpCatGround.hidden = !cs;
+          if (!cs) {
+            cpMailo.classList.remove("cp-sel");
+            cpCat.classList.remove("cp-sel");
+            if (cpSelected === "cat") { cpSelected = "mailo"; syncSizeSlider(); }
+            return;
+          }
+          var key = cs.pose + "|" + cs.expression;
+          if (key !== cpCatKey) {
+            cpCatKey = key;
+            cpCatPose.src = catBaseSrcFor(cs.pose, cs.expression, true);
+            CAT_STACK.forEach(function (part) {
+              if (cs.pose === "superman" && TOP_PARTS.indexOf(part) !== -1) {
+                cpCatLayers[part].removeAttribute("src");
+                cpCatLayers[part].classList.remove("on");
+              } else {
+                cpCatLayers[part].src = catLayerSrcFor(cs.pose, cs.expression, part);
+              }
+            });
+          }
+          var act = catActiveParts(cs.pieces, cs.pose);
+          CAT_STACK.forEach(function (part) {
+            cpCatLayers[part].classList.toggle("on", act.indexOf(part) !== -1);
+          });
+          var cc = catCenter();
+          var wPct = cc.wFrac * 100, hPct = cc.hFracS * 100;
+          var leftPct = (cc.cx - cc.wFrac / 2) * 100, topPct = (cc.cy - cc.hFracS / 2) * 100;
+          cpCat.style.width = wPct + "%";
+          cpCat.style.height = hPct + "%";
+          cpCat.style.left = leftPct + "%";
+          cpCat.style.right = "auto";
+          cpCat.style.top = topPct + "%";
+          cpCat.style.bottom = "auto";
+          cpCat.style.transform = "none";
+          cpCat.style.filter = styleState.glow
+            ? "drop-shadow(0 0 16px rgba(232,213,168,0.65)) drop-shadow(0 0 40px rgba(198,161,91,0.35))"
+            : "";
+          cpCatGround.style.width = (wPct * 0.92) + "%";
+          cpCatGround.style.left = (cc.cx * 100 - wPct * 0.46) + "%";
+          cpCatGround.style.top = ((cc.cy + cc.hFracS / 2) * 100 - 4.1) + "%";
+          cpCat.classList.toggle("cp-sel", cpSelected === "cat");
+          cpMailo.classList.toggle("cp-sel", cpSelected === "mailo");
+        }
+        function syncSizeSlider() {
+          var sz = cpSelected === "cat" && catState() ? catPlace.size : styleState.size;
+          var slider = document.getElementById("setSize");
+          if (slider) slider.value = String(Math.round(sz * 100));
+          var val = document.getElementById("setSizeVal");
+          if (val) val.textContent = Math.round(sz * 100) + "%";
+        }
+        function setCpSelected(t) {
+          cpSelected = (t === "cat" && catState()) ? "cat" : "mailo";
+          syncSizeSlider();
+          applyCatStyle();
+        }
 
         /* The pose is chosen in Step 1: follow window.MailoOutfit.pose
            and swap the preview's layer sources when it changes. The
@@ -3995,7 +4628,12 @@
             renderStudio();
           });
         }
-        bindRange("setSize", "setSizeVal", function (v) { styleState.size = v / 100; });
+        bindRange("setSize", "setSizeVal", function (v) {
+          /* The size slider steers the selected figure — the cat
+             while she is selected, Mailo otherwise. */
+          if (cpSelected === "cat" && catState()) catPlace.size = v / 100;
+          else styleState.size = v / 100;
+        });
         bindRange("setBright", "setBrightVal", function (v) { styleState.bright = v / 100; });
         bindRange("setBlur", "setBlurVal", function (v) { styleState.blur = v; });
         bindRange("setZoom", "setZoomVal", function (v) { styleState.zoom = v / 100; });
@@ -4011,6 +4649,7 @@
         (function () {
           var dragging = false, grabDX = 0, grabDY = 0;
           cpMailo.addEventListener("pointerdown", function (e) {
+            setCpSelected("mailo");
             var r = cpStage.getBoundingClientRect(), m = cpMailo.getBoundingClientRect();
             dragging = true;
             grabDX = e.clientX - (m.left + m.width / 2);
@@ -4039,6 +4678,41 @@
           }
           cpMailo.addEventListener("pointerup", endDrag);
           cpMailo.addEventListener("pointercancel", endDrag);
+        })();
+        /* ---------- Free placement for the cat: the same pointer
+           drag as Mailo's, writing her own centre (fx/fy) into her
+           placement; tapping her selects her for the size slider. */
+        (function () {
+          var dragging = false, grabDX = 0, grabDY = 0;
+          cpCat.addEventListener("pointerdown", function (e) {
+            if (!catState()) return;
+            setCpSelected("cat");
+            var m = cpCat.getBoundingClientRect();
+            dragging = true;
+            grabDX = e.clientX - (m.left + m.width / 2);
+            grabDY = e.clientY - (m.top + m.height / 2);
+            cpStage.classList.add("dragging");
+            try { cpCat.setPointerCapture(e.pointerId); } catch (err) {}
+            e.preventDefault();
+          });
+          cpCat.addEventListener("pointermove", function (e) {
+            if (!dragging) return;
+            var r = cpStage.getBoundingClientRect();
+            catPlace.fx = (e.clientX - grabDX - r.left) / r.width;
+            catPlace.fy = (e.clientY - grabDY - r.top) / r.height;
+            applyCatStyle();
+          });
+          function endDrag() {
+            if (!dragging) return;
+            dragging = false;
+            cpStage.classList.remove("dragging");
+            var cc = catCenter();
+            catPlace.fx = cc.cx;
+            catPlace.fy = cc.cy;
+            renderStudio();
+          }
+          cpCat.addEventListener("pointerup", endDrag);
+          cpCat.addEventListener("pointercancel", endDrag);
         })();
         var cutBtns = document.querySelectorAll("#cpCutSeg button");
         cutBtns.forEach(function (b) {
@@ -4135,6 +4809,8 @@
           document.getElementById("tglGlow").setAttribute("aria-pressed", st.glow ? "true" : "false");
           document.getElementById("tglSticker").setAttribute("aria-pressed", st.sticker ? "true" : "false");
           document.getElementById("tglShadow").setAttribute("aria-pressed", st.shadow ? "true" : "false");
+          /* The cat rides along with every styling render. */
+          applyCatStyle();
         }
         function styleSummary(item) {
           var st = item.settings || {};
@@ -4185,7 +4861,7 @@
           });
           cpMailo.className = "cp-mailo pos-" + position;
           cpMailo.classList.toggle("cutout", cutout && cutoutCache[curStyle + "|" + curExpr + "|" + pose] === true);
-          cpTag.textContent = "Mailo · " + p.name + " · " + (curStyle === "anime" ? "Anime" : "Normal") + " " + (curExpr === "happy" ? "😄" : curExpr === "neutral" ? "😐" : "😠") + " · " + (bg.mailo ? "🐶 Mailo " + bg.motif : bg.emoji + " " + bg.setName + " " + bg.motif) + (bg.isPhone ? " (iPhone)" : "");
+          cpTag.textContent = "Mailo · " + p.name + " · " + (curStyle === "anime" ? "Anime" : "Normal") + " " + (curExpr === "happy" ? "😄" : curExpr === "neutral" ? "😐" : "😠") + " · " + (bg.mailo ? "🐶 Mailo " + bg.motif : bg.emoji + " " + bg.setName + " " + bg.motif) + (bg.isPhone ? " (iPhone)" : "") + (catState() ? " · + the Cat" : "");
           posBtns.forEach(function (b) {
             b.setAttribute("aria-pressed", b.getAttribute("data-pos") === position ? "true" : "false");
           });
@@ -4203,10 +4879,12 @@
             outfitNames: (out.names || []).slice(),
             bg: bg,
             position: position,
-            settings: JSON.parse(JSON.stringify(styleState))
+            settings: JSON.parse(JSON.stringify(styleState)),
+            cat: catSnapshotForStudio()
           };
         }
         document.addEventListener("mailo-outfit-change", renderStudio);
+        document.addEventListener("mailo-cat-change", renderStudio);
 
         /* ================================================================
            Cart — combinations from the Studio (CHF 1.90 each).
@@ -4317,6 +4995,50 @@
             holder.appendChild(im);
           });
           box.appendChild(holder);
+          /* The cat rides in the thumbnail too — next to Mailo, in
+             her own outfit, pose, expression, size and position. */
+          if (item.cat && item.cat.on) {
+            var csz2 = item.cat.size || 0.62;
+            var ccx2 = item.cat.fx != null ? item.cat.fx : 1 - csz2 / 2;
+            /* Her stored centre is a fraction of the tall preview
+               stage; map it through her travel range into this
+               box's, so bottom stays bottom and top stays top. */
+            var sH2 = csz2 * 0.703125;
+            var tY2 = item.cat.fy != null ? (item.cat.fy - sH2 / 2) / Math.max(0.0001, 1 - sH2) : 1;
+            var ccy2 = csz2 >= 1 ? 0.5 : csz2 / 2 + Math.min(1, Math.max(0, tY2)) * (1 - csz2);
+            if (csz2 < 1) ccx2 = Math.min(Math.max(ccx2, csz2 / 2), 1 - csz2 / 2); else ccx2 = 0.5;
+            var cgrd = document.createElement("div");
+            cgrd.style.position = "absolute";
+            cgrd.style.width = (csz2 * 92) + "%";
+            cgrd.style.height = "9%";
+            cgrd.style.left = (ccx2 * 100 - csz2 * 46) + "%";
+            cgrd.style.top = ((ccy2 + csz2 / 2) * 100 - 4.5) + "%";
+            cgrd.style.background = "radial-gradient(ellipse at center, rgba(0,0,0,0.5), rgba(0,0,0,0) 62%), radial-gradient(ellipse at center, rgba(255,214,140,0.25), rgba(255,214,140,0) 72%)";
+            cgrd.style.filter = "blur(2px)";
+            cgrd.style.pointerEvents = "none";
+            box.appendChild(cgrd);
+            var cholder = document.createElement("div");
+            cholder.className = "cpv-mailo";
+            cholder.style.width = (csz2 * 100) + "%";
+            cholder.style.height = (csz2 * 100) + "%";
+            cholder.style.left = ((ccx2 - csz2 / 2) * 100) + "%";
+            cholder.style.top = ((ccy2 - csz2 / 2) * 100) + "%";
+            cholder.style.bottom = "auto";
+            if (cst.glow) cholder.style.filter = "drop-shadow(0 0 6px rgba(232,213,168,0.85))";
+            var cpim = document.createElement("img");
+            cpim.src = catBaseSrcFor(item.cat.pose, item.cat.expression, true);
+            cpim.alt = "";
+            cpim.addEventListener("error", function () { cpim.style.display = "none"; });
+            cholder.appendChild(cpim);
+            catActiveParts(item.cat.pieces, item.cat.pose).forEach(function (part) {
+              var cim = document.createElement("img");
+              cim.src = catLayerSrcFor(item.cat.pose, item.cat.expression, part);
+              cim.alt = "";
+              cim.addEventListener("error", function () { cim.style.display = "none"; });
+              cholder.appendChild(cim);
+            });
+            box.appendChild(cholder);
+          }
           if (cst.frame === "gold") box.style.boxShadow = "inset 0 0 0 3px #c6a15b";
           return box;
         }
@@ -4335,12 +5057,19 @@
             out.className = "outfit";
             var outfitTxt = item.outfitNames.length ? item.outfitNames.join(" · ") : "no pieces — pure Mailo";
             var sum = styleSummary(item);
+            var catTxt = "";
+            if (item.cat && item.cat.on) {
+              var cn = catNames(item.cat);
+              catTxt = " · + the Cat: " + (CAT_POSE_NAME[item.cat.pose] || item.cat.pose) + " pose, " +
+                (item.cat.expression === "neutral" ? "Neutral" : item.cat.expression === "angry" ? "Angry" : "Happy") + " face" +
+                (cn.length ? ", wearing " + cn.join(" · ") : ", no pieces");
+            }
             out.textContent = "Style: " + (item.style === "anime" ? "Anime" : "Normal") +
               " · Face: " + (item.expression === "neutral" ? "Neutral" : item.expression === "angry" ? "Angry" : "Happy") +
               " · Pose: " + item.pose.name + " · Outfit: " + outfitTxt +
               " · Style: " + (item.cutout ? "Cut out" : "With background") +
               " · Background: " + item.bg.setName + ", motif " + item.bg.motif + (item.bg.isPhone ? " (iPhone view)" : " (fullscreen)") +
-              " · Mailo: " + POS_LABEL[item.position] + (sum ? " · Styling: " + sum : "");
+              " · Mailo: " + POS_LABEL[item.position] + (sum ? " · Styling: " + sum : "") + catTxt;
             var line = document.createElement("div");
             line.className = "cart-item-row";
             var price = document.createElement("span");
@@ -4403,6 +5132,30 @@
           }
           return loadImg(item.bg.src);
         }
+        /* Compose the cat exactly like the preview does: her cut-out
+           base (falling back to her normal portrait) plus her active
+           layers at native 1408×1760. Any missing file is skipped —
+           a broken cat layer never breaks the download. */
+        function buildCatComp(cat) {
+          return loadImg(catBaseSrcFor(cat.pose, cat.expression, true)).catch(function () {
+            return loadImg(catBaseSrcFor(cat.pose, cat.expression, false));
+          }).then(function (baseImg) {
+            var MW = baseImg.naturalWidth || 1408, MH = baseImg.naturalHeight || 1760;
+            var comp = document.createElement("canvas");
+            comp.width = MW; comp.height = MH;
+            var cx2 = comp.getContext("2d");
+            cx2.drawImage(baseImg, 0, 0);
+            var chain = Promise.resolve();
+            catActiveParts(cat.pieces, cat.pose).forEach(function (part) {
+              chain = chain.then(function () {
+                return loadImg(catLayerSrcFor(cat.pose, cat.expression, part)).then(function (im) {
+                  cx2.drawImage(im, 0, 0, MW, MH);
+                }).catch(function () {});
+              });
+            });
+            return chain.then(function () { return comp; });
+          }).catch(function () { return null; });
+        }
         function downloadWallpaper(item, btn) {
           var old = btn.textContent;
           var st = item.settings || { size: 1, hpos: "center", glow: false, sticker: false, shadow: false, bright: 1, blur: 0, zoom: 1, mood: "original", frame: "none", fx: null, fy: null };
@@ -4430,7 +5183,10 @@
                 });
               });
             });
-            return chain.then(function () { return { bgImg: bgImg, comp: comp }; });
+            return chain.then(function () {
+              if (!item.cat || !item.cat.on) return { bgImg: bgImg, comp: comp, catComp: null };
+              return buildCatComp(item.cat).then(function (cc) { return { bgImg: bgImg, comp: comp, catComp: cc }; });
+            });
           }).then(function (r) {
             var out = document.createElement("canvas");
             out.width = 1080; out.height = 1920;
@@ -4579,6 +5335,40 @@
               o.closePath(); o.stroke();
               o.restore();
             }
+            /* The cat, composed exactly like the preview: her own
+               size and position, the same soft ground-shadow pool
+               under her, and the gold glow while it is on — drawn
+               after Mailo, so she stands in front, both of them in
+               their Superman suits when both wear the pose. */
+            if (r.catComp && item.cat) {
+              var cPlace = { size: item.cat.size || 0.62, fx: item.cat.fx != null ? item.cat.fx : null, fy: item.cat.fy != null ? item.cat.fy : null, hpos: "right" };
+              var cmc = mailoCenter(cPlace, "bottom");
+              var cpw = Math.round(1080 * cPlace.size), cph = Math.round(cpw * 1.25);
+              var cpx = Math.round(cmc.cx * 1080 - cpw / 2);
+              var cpy = Math.round(cmc.cy * 1920 - cph / 2);
+              o.save();
+              o.translate(cpx + cpw / 2, cpy + cph);
+              o.scale(1, 0.16);
+              var cg1 = o.createRadialGradient(0, 0, 0, 0, 0, cpw * 0.46);
+              cg1.addColorStop(0, "rgba(255,214,140,0.30)");
+              cg1.addColorStop(1, "rgba(255,214,140,0)");
+              o.fillStyle = cg1;
+              o.beginPath(); o.arc(0, 0, cpw * 0.46, 0, Math.PI * 2); o.fill();
+              var cg2 = o.createRadialGradient(0, 0, 0, 0, 0, cpw * 0.38);
+              cg2.addColorStop(0, "rgba(0,0,0,0.50)");
+              cg2.addColorStop(1, "rgba(0,0,0,0)");
+              o.fillStyle = cg2;
+              o.beginPath(); o.arc(0, 0, cpw * 0.38, 0, Math.PI * 2); o.fill();
+              o.restore();
+              if (st.glow) {
+                o.save();
+                o.shadowColor = "rgba(232,213,168,0.85)";
+                o.shadowBlur = 55;
+                o.drawImage(r.catComp, cpx, cpy, cpw, cph);
+                o.restore();
+              }
+              o.drawImage(r.catComp, cpx, cpy, cpw, cph);
+            }
             /* Gold frame around the whole wallpaper */
             if (st.frame === "gold") {
               var fg = o.createLinearGradient(0, 0, 1080, 1920);
@@ -4623,7 +5413,8 @@
             outfitNames: s.outfitNames.slice(),
             bg: JSON.parse(JSON.stringify(s.bg)),
             position: s.position,
-            settings: JSON.parse(JSON.stringify(s.settings || {}))
+            settings: JSON.parse(JSON.stringify(s.settings || {})),
+            cat: s.cat ? JSON.parse(JSON.stringify(s.cat)) : null
           });
           renderCart();
           fab.classList.remove("bump");
@@ -4928,6 +5719,21 @@
     hidden: [['kroko-legendary', 2], ['tiger', 14], ['pony', 14], ['kroko-normal', 35], ['elefant', 35]],
     normal: [['kroko-normal', 35], ['elefant', 35], ['tiger', 14], ['pony', 14]]
   };
+  /* ---------- Rumpf-Leiter (Zone Bauch): 10 Stufen pro Tier ----------
+     Wer am Bauch rubbelt, rubbelt den Bauch auf – gleicher Ablauf wie
+     am Kopf (T-Shirt weg → Fell → Haut → wenig Blut + Knochen → nur
+     Knochen → Material/Form), aber als eigene 10-stufige Leiter mit
+     Alpha nur in der Bauch-Zone (assets/leitern/<leiter>-rumpf/).
+     Das gezogene Tier gilt für BEIDE Zonen; die Enthüllung startet,
+     sobald EINE Zone komplett ist (die andere springt dann ans Ende). */
+  var TORSO_MAX = 10, TORSO_HOLDS = [6, 7];
+  var TORSO_TEXTS = {
+    weiss: ['Am Bauch reagiert die Stelle – ein Glanz legt sich über das T-Shirt …','Das T-Shirt löst sich auf, das Fell kommt darunter hervor …','Das T-Shirt ist weg – der Fellbauch liegt frei …','Das Bauchfell wird dünner, die Haut schimmert durch …','Glatte Haut am Bauch – das Fell ist hier weg …','Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …','Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …','Erste weisse Schuppen-Platten wachsen über die Rippen …','Die creme-weissen Kroko-Bauchplatten sind fast komplett …','Verwandlung komplett: der Bauch des legendären weissen Krokodils!'],
+    normal: ['Am Bauch reagiert die Stelle – ein Glanz legt sich über das T-Shirt …','Das T-Shirt löst sich auf, das Fell kommt darunter hervor …','Das T-Shirt ist weg – der Fellbauch liegt frei …','Das Bauchfell wird dünner, die Haut schimmert durch …','Glatte Haut am Bauch – das Fell ist hier weg …','Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …','Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …','Erste grün-braune Schuppen-Platten wachsen über die Rippen …','Die Kroko-Bauchplatten sind fast komplett …','Verwandlung komplett: der Bauch eines normalen Krokodils!'],
+    tiger: ['Am Bauch reagiert die Stelle – ein Glanz legt sich über das T-Shirt …','Das T-Shirt löst sich auf, das Fell kommt darunter hervor …','Das T-Shirt ist weg – der Fellbauch liegt frei …','Das Bauchfell wird dünner, die Haut schimmert durch …','Glatte Haut am Bauch – das Fell ist hier weg …','Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …','Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …','Erste orange Streifen wachsen über die Rippen …','Das Tigerfell breitet sich über den ganzen Bauch aus …','Verwandlung komplett: ein Tigerbauch mit vollen Streifen!'],
+    elefant: ['Am Bauch reagiert die Stelle – ein Glanz legt sich über das T-Shirt …','Das T-Shirt löst sich auf, das Fell kommt darunter hervor …','Das T-Shirt ist weg – der Fellbauch liegt frei …','Das Bauchfell wird dünner, die Haut schimmert durch …','Glatte Haut am Bauch – das Fell ist hier weg …','Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …','Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …','Erste graue Elefantenhaut wächst über die Rippen …','Die graue Haut mit feinen Falten ist fast komplett …','Verwandlung komplett: ein Elefantenbauch!'],
+    pony: ['Am Bauch reagiert die Stelle – ein Glanz legt sich über das T-Shirt …','Das T-Shirt löst sich auf, das Fell kommt darunter hervor …','Das T-Shirt ist weg – der Fellbauch liegt frei …','Das Bauchfell wird dünner, die Haut schimmert durch …','Glatte Haut am Bauch – das Fell ist hier weg …','Ein kleiner Knochenfleck am Bauch – mit haarfeiner Blutspur …','Nur Knochen: das Rippen-Skelett liegt sauber weiss frei …','Erstes braunes Ponyfell wächst über die Rippen …','Das Ponyfell mit hellem Bauchfleck ist fast komplett …','Verwandlung komplett: ein Ponybauch!']
+  };
   var rubMode = 'normal';   /* 'normal' | 'hidden' – von der Glue-Schicht gesetzt */
   var curAnimal = null;     /* Figuren-ID des gezogenen Tiers */
   var ladderForMode = null; /* Modus, für den die aktuelle Leiter gezogen wurde */
@@ -4966,6 +5772,22 @@
       morphLayer.appendChild(im);
       morphEls.push(im);
     }
+    /* Rumpf-Leiter desselben Tiers: 10 Bauch-Stufen, NACH den Kopf-
+       Overlays ins #morphLayer gehängt (gleiches img-Verhalten). */
+    TORSO_TEXT = [''].concat(TORSO_TEXTS[A.ladder]);
+    TORSO_DUR = [0];
+    for(var t = 1; t <= TORSO_MAX; t++)
+      TORSO_DUR.push(TORSO_HOLDS.indexOf(t) >= 0 ? 1400 : 800);
+    torsoEls = [null];
+    for(var j = 1; j <= TORSO_MAX; j++){
+      var tim = document.createElement('img');
+      tim.src = 'assets/leitern/' + A.ladder + '-rumpf/stage-' + pad2(j) + '.webp';
+      tim.alt = '';
+      tim.setAttribute('aria-hidden', 'true');
+      morphLayer.appendChild(tim);
+      torsoEls.push(tim);
+    }
+    rubRevealed = false;
   }
   var lensEl  = document.getElementById('warpLens');
   var lensCv  = document.getElementById('lensCanvas');
@@ -5161,6 +5983,13 @@
      morphAnim = laufender Crossfade {stage, t0} */
   var morphStage = 0, morphAnim = null;
   var headTravel = 0;
+  /* Rumpf-Zone (Bauch): eigener Zähler, eigene Stufen/Animation –
+     exakt parallel zum Kopf, geteilte Schwelle (morphThreshold). */
+  var torsoStage = 0, torsoAnim = null, torsoTravel = 0;
+  var torsoEls = [null];
+  var TORSO_DUR = [0];
+  var TORSO_TEXT = [''];
+  var rubRevealed = false;
   var dispScale = 1; /* Anzeige-px pro internem px (nur bei pointerdown/resize gelesen) */
 
   /* ---------- Verwandlung: feine Detail-Leiter des gezogenen Tiers ----------
@@ -5175,7 +6004,7 @@
      feine Blutspur wirklich zu erkennen sind.
      Erreichte Stufen bleiben stabil liegen; nur der Reset setzt die
      Leiter zurück (und zieht ein neues Tier).
-     Schwelle: Stufe n startet ab ca. n × 1 Wischzügen auf dem
+     Schwelle: Stufe n startet ab ca. n × 0,55 Wischzügen auf dem
      Kopf-/Oberkörper-Konto (headTravel / PASSLEN). Der Fortschritt
      zählt kontinuierlich (exakter Float-Vergleich, kein Runden):
      Jeder Wisch-Pixel zählt sofort, und die nächste Stufe blendet
@@ -5188,7 +6017,8 @@
      MORPH_TEXT kommen aus setupLadder(): Die Blut-/Knochen-Stufen der
      jeweiligen Leiter stehen ~1400 ms, alle übrigen ~800 ms. */
   var MORPH_FADE = 700;
-  function morphThreshold(s){ return s * 1; } /* Stufe n ab n×1 Wischzügen */
+  function morphThreshold(s){ return s * 0.55; } /* Stufe n ab n×0,55 Wischzügen */
+  function fmtPass(v){ return (Math.round(v * 10) / 10).toString().replace('.', ','); }
   function startMorphStage(s){
     if(window.__rubVibe) window.__rubVibe(14);
     if(window.__rubChime) window.__rubChime('step');
@@ -5254,7 +6084,8 @@
         lockStatus();
         if(window.__rubVibe) window.__rubVibe([30, 40, 30]);
         if(window.__rubChime) window.__rubChime('transform');
-        if(window.__rubRevealResult) window.__rubRevealResult(curAnimal);
+        jumpTorsoToFinal();
+        fireReveal();
       }else if(!maybeAdvanceMorph()){
         setStatus(MORPH_TEXT[morphStage] + ' Weiter über Kopf und Oberkörper wischen …');
         lockStatus();
@@ -5272,6 +6103,113 @@
     }
   }
 
+  /* ---------- Rumpf-Leiter: dieselbe Maschinerie wie der Kopf,
+     nur für die Bauch-Zone (torsoTravel-Konto, torsoEls-Overlays).
+     Die Schwelle (morphThreshold) teilen sich beide Zonen. ---------- */
+  function startTorsoStage(s){
+    if(window.__rubVibe) window.__rubVibe(14);
+    if(window.__rubChime) window.__rubChime('step');
+    /* Nahtlos vom aktuellen Vorblend-Wert weiterführen (kein Sprung auf 0) */
+    var from = parseFloat(torsoEls[s].style.opacity) || 0;
+    torsoAnim = {stage: s, t0: performance.now(), from: from};
+    torsoEls[s].style.display = 'block';
+    applyTorsoStage(s, from);
+    setStatus(TORSO_TEXT[s]);
+    lockStatus();
+    kick();
+  }
+  function maybeAdvanceTorso(){
+    if(torsoAnim || torsoStage >= TORSO_MAX) return false;
+    var passes = torsoTravel / PASSLEN;
+    var next = torsoStage + 1;
+    if(passes >= morphThreshold(next)){
+      startTorsoStage(next);
+      return true;
+    }
+    /* Sichtbarer Teil-Fortschritt wie am Kopf: bis Opacity 0,5 vorblenden */
+    var prevT = morphThreshold(torsoStage), nextT = morphThreshold(next);
+    var frac = nextT > prevT ? clamp((passes - prevT) / (nextT - prevT), 0, 1) : 0;
+    var el = torsoEls[next];
+    if(el){
+      el.style.display = 'block';
+      el.style.opacity = frac * 0.5;
+    }
+    return false;
+  }
+  function applyTorsoStage(s, e){
+    /* Reiner Opacity-Crossfade – keine Maske, kein Blur (wie am Kopf). */
+    var el = torsoEls[s];
+    el.style.opacity = e;
+    el.style.webkitMaskImage = 'none';
+    el.style.maskImage = 'none';
+  }
+  function finishTorsoStage(s){
+    var el = torsoEls[s];
+    el.style.opacity = 1;
+    el.style.webkitMaskImage = 'none';
+    el.style.maskImage = 'none';
+  }
+  function torsoProgress(){
+    if(!torsoAnim) return;
+    var el = performance.now() - torsoAnim.t0;
+    var fp = clamp(el / MORPH_FADE, 0, 1);
+    var ease = 1 - Math.pow(1 - fp, 3); /* easeOutCubic wie am Kopf */
+    var from = torsoAnim.from || 0;
+    var e = from + (1 - from) * ease;
+    applyTorsoStage(torsoAnim.stage, e);
+    if(el >= TORSO_DUR[torsoAnim.stage]){
+      torsoStage = torsoAnim.stage;
+      torsoAnim = null;
+      finishTorsoStage(torsoStage);
+      if(torsoStage >= TORSO_MAX){
+        jumpHeadToFinal();
+        setStatus(TORSO_TEXT[TORSO_MAX]);
+        lockStatus();
+        if(window.__rubVibe) window.__rubVibe([30, 40, 30]);
+        if(window.__rubChime) window.__rubChime('transform');
+        fireReveal();
+      }else if(!maybeAdvanceTorso()){
+        setStatus(TORSO_TEXT[torsoStage] + ' Weiter über den Bauch wischen …');
+        lockStatus();
+      }
+    }
+  }
+  function resetTorso(){
+    torsoStage = 0; torsoAnim = null;
+    for(var s = 1; s <= TORSO_MAX; s++){
+      var el = torsoEls[s];
+      if(!el) continue;
+      el.style.display = 'none';
+      el.style.opacity = 0;
+      el.style.webkitMaskImage = 'none';
+      el.style.maskImage = 'none';
+    }
+  }
+  /* Enthüllung, sobald EINE Zone fertig ist: Die andere Zone springt
+     auf ihre letzte Stufe, dann feuert die Enthüllung – genau einmal. */
+  function jumpHeadToFinal(){
+    morphAnim = null;
+    for(var s = 1; s <= MORPH_MAX; s++){
+      morphEls[s].style.display = 'block';
+      finishMorphStage(s);
+    }
+    morphStage = MORPH_MAX;
+  }
+  function jumpTorsoToFinal(){
+    torsoAnim = null;
+    for(var s = 1; s <= TORSO_MAX; s++){
+      if(!torsoEls[s]) continue;
+      torsoEls[s].style.display = 'block';
+      finishTorsoStage(s);
+    }
+    torsoStage = TORSO_MAX;
+  }
+  function fireReveal(){
+    if(rubRevealed) return;
+    rubRevealed = true;
+    if(window.__rubRevealResult) window.__rubRevealResult(curAnimal);
+  }
+
   /* ---------- Wisch-Zähler ---------- */
   var CELL = 35, COLS = Math.ceil(W / CELL), ROWS = Math.ceil(H / CELL), PASSLEN = 56;
   var travel = new Float32Array(COLS * ROWS);
@@ -5283,9 +6221,14 @@
     travel[i] += amt;
     var zone = zoneAt(x, y);
     if(zone === 'head' || zone === 'neck'){
-      /* Kopf-/Oberkörper-Konto der Tier-Leiter: Stufe n ab n×1 Zügen. */
+      /* Kopf-/Oberkörper-Konto der Tier-Leiter: Stufe n ab n×0,55 Zügen. */
       headTravel += amt;
       maybeAdvanceMorph();
+    }
+    else if(zone === 'body'){
+      /* Bauch-Konto der Rumpf-Leiter: gleiches Tier, eigene Stufen. */
+      torsoTravel += amt;
+      maybeAdvanceTorso();
     }
   }
   function passesAt(x, y){
@@ -5381,16 +6324,27 @@
   }
   function updateStatusAt(x, y){
     var z = zoneAt(x, y);
-    if(performance.now() < statusLockUntil && !((z === 'head' || z === 'neck') && morphAnim)) return;
+    if(performance.now() < statusLockUntil && !(((z === 'head' || z === 'neck') && morphAnim) || (z === 'body' && torsoAnim))) return;
     if(z === 'head' || z === 'neck'){
       var hp = Math.floor(headTravel / PASSLEN);
       if(morphAnim){ setStatusKeyed('mA' + morphAnim.stage, MORPH_TEXT[morphAnim.stage]); return; }
       if(morphStage >= MORPH_MAX) return;
       if(morphStage === 0) setStatusKeyed('head' + hp,
-        'Kopf und Oberkörper: ' + hp + '× gewischt – ab ' + morphThreshold(1) + '× beginnt die Verwandlung, Stufe für Stufe.');
+        'Kopf und Oberkörper: ' + hp + '× gewischt – ab ' + fmtPass(morphThreshold(1)) + '× beginnt die Verwandlung, Stufe für Stufe.');
       else setStatusKeyed('mNext' + morphStage + '_' + hp,
         MORPH_TEXT[morphStage] + ' (Stufe ' + morphStage + ' von ' + MORPH_MAX + ' – weiter wischen: Stufe ' +
-        (morphStage + 1) + ' ab ' + morphThreshold(morphStage + 1) + '×.)');
+        (morphStage + 1) + ' ab ' + fmtPass(morphThreshold(morphStage + 1)) + '×.)');
+      return;
+    }
+    if(z === 'body'){
+      var bp = Math.floor(torsoTravel / PASSLEN);
+      if(torsoAnim){ setStatusKeyed('tA' + torsoAnim.stage, TORSO_TEXT[torsoAnim.stage]); return; }
+      if(torsoStage >= TORSO_MAX) return;
+      if(torsoStage === 0) setStatusKeyed('body' + bp,
+        'Bauch: ' + bp + '× gewischt – ab ' + fmtPass(morphThreshold(1)) + '× beginnt die Verwandlung am Bauch, Stufe für Stufe.');
+      else setStatusKeyed('tNext' + torsoStage + '_' + bp,
+        TORSO_TEXT[torsoStage] + ' (Bauch-Stufe ' + torsoStage + ' von ' + TORSO_MAX + ' – weiter wischen: Stufe ' +
+        (torsoStage + 1) + ' ab ' + fmtPass(morphThreshold(torsoStage + 1)) + '×.)');
       return;
     }
     var p = passesAt(x, y);
@@ -5501,6 +6455,7 @@
     processQueue();
     if(meltDirty) updateMelt();
     if(morphAnim) morphProgress();
+    if(torsoAnim) torsoProgress();
     if(lensActive){
       /* Verschiebung weich annähern und langsam abklingen lassen */
       lensShiftX += (lensTX - lensShiftX) * 0.4;
@@ -5510,7 +6465,7 @@
       applyLensTransform();
       drawLens();
     }
-    if(pointerDown || queue.length || lensActive || meltDirty || morphAnim) rafId = requestAnimationFrame(loop);
+    if(pointerDown || queue.length || lensActive || meltDirty || morphAnim || torsoAnim) rafId = requestAnimationFrame(loop);
     else rafId = null;
   }
   function kick(){ if(!rafId) rafId = requestAnimationFrame(loop); }
@@ -5607,8 +6562,10 @@
     pctx.clearRect(0, 0, W, H);
     meltDirty = null;
     resetMorph();
+    resetTorso();
     resetZoom();
     headTravel = 0;
+    torsoTravel = 0;
     queue = [];
     hideLens();
     travel = new Float32Array(COLS * ROWS);
@@ -5628,7 +6585,8 @@
      Stand zurückgesetzt und ein neues Tier gezogen; läuft eine
      Leiter schon, bleibt ihr Fortschritt beim Wiedereintritt. */
   window.__rubEnterStage1 = function(mode){
-    var fresh = (morphStage === 0 && !morphAnim && headTravel === 0);
+    var fresh = (morphStage === 0 && !morphAnim && headTravel === 0 &&
+                 torsoStage === 0 && !torsoAnim && torsoTravel === 0);
     rubMode = mode;
     if(fresh || !curAnimal || mode !== ladderForMode){
       if(window.__rubHideReveal) window.__rubHideReveal();
@@ -6772,6 +7730,173 @@
           probe.src = url;
         }
 
+        /* ============================================================
+           KARTEN-FOTO-EDITOR: Die Karte selbst (Slab, Label, Note)
+           bleibt unveränderbar – aber der HINTERGRUND des Fotos in
+           der Karte lässt sich mit den vorgeschlagenen Hintergründen
+           („Für Mailo gemacht" + Sets) wechseln. Daraus entstehen
+           ZWEI Downloads: die Karte mit Bewertung (#cardDl, oben)
+           und das reine Wallpaper ohne Karten-Umrandung (#wallDl).
+           Der Editor erscheint nur, wenn das Figuren-Cutout des
+           enthüllten Tiers erfolgreich lädt – sonst bleibt er still
+           versteckt und nichts bricht. Legendary läuft über dieselbe
+           Logik (Premium-Foto + premium-cutout.png).
+           ============================================================ */
+        var CARD_CUTOUTS = { "kroko-legendary": "assets/karten/premium-cutout.png", "tiger": "assets/karten/duo-tiger-cutout.png", "pony": "assets/karten/duo-pony-cutout.png", "elefant": "assets/karten/duo-elefant-cutout.png", "kroko-normal": "assets/karten/duo-kroko-normal-cutout.png" };
+        var CARD_PHOTOS = { "kroko-legendary": "assets/premium-foto-superman-kroko-gold.jpg", "tiger": "assets/karten/duo-tiger.jpg", "pony": "assets/karten/duo-pony.jpg", "elefant": "assets/karten/duo-elefant.jpg", "kroko-normal": "assets/karten/duo-kroko-normal.jpg" };
+        var CARD_TRIO = { "kroko-legendary": null, "tiger": null, "pony": null, "elefant": null, "kroko-normal": null };  /* Katzen-Trio-Fotos existieren noch nicht; später pro Tier hier eintragen. */
+        var cardEditorEl = document.getElementById("cardEditor");
+        var cardCanvas = document.getElementById("cardPhotoCanvas");
+        var cbgSegEl = document.getElementById("cbgSeg");
+        var cbgSel = document.getElementById("cbgSetSelect");
+        var cbgThumbsEl = document.getElementById("cbgThumbs");
+        var wallDlEl = document.getElementById("wallDl");
+        var cbgOriginalBtn = document.getElementById("cbgOriginal");
+        var ceAnimal = null, cePhoto = null, ceCutout = null, ceBg = null, ceBgSrc = null, ceCat = "mailobg", ceUrl = null, ceSetsReady = false;
+        /* Dieselben 23 Sets wie im Stage-Wähler (gleiche IDs/Labels),
+           eigener Zustand – der Stage-Wähler bleibt unberührt. */
+        var CBG_SETS = [
+          ["space", "🚀 Space & Astronaut"], ["luxury", "✨ Luxury"],
+          ["supercars", "🏎️ Supercars Neon Night"], ["420", "🌿 420 Cannabis"],
+          ["brands", "👟 Brands"], ["money", "💰 Money & Motivation"],
+          ["sneakers", "👟 Nike Sneaker Street"], ["natur", "🏔️ Epic Nature"],
+          ["rolex", "⌚ Rolex Watches"], ["anime", "🌸 Anime"],
+          ["bikini", "🍍 Bikini Bottom"], ["porsche", "🌃 Porsche Supercars Night"],
+          ["diamonds", "💎 Luxury Jewellery & Diamonds"], ["blackgold", "🖤 Luxury Black & Gold"],
+          ["abstract", "🌈 Glossy Abstract"], ["chrome", "🪩 Liquid Chrome"],
+          ["neonglass", "💜 Glass & Neon"], ["meme-street", "😹 Meme Animals Street"],
+          ["night", "🌙 Meme Animals Night"], ["panda", "🐼 Meme Panda"],
+          ["party", "🎉 Meme Animals Party"], ["sport", "⚽ Meme Animals Sport"],
+          ["food", "🍔 Meme Animals Food"]
+        ];
+        function ceDrawCover(ctx, img, w, h) {
+          var sc = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+          var dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
+          ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        }
+        function drawCardPhoto() {
+          if (!cardCanvas || !cePhoto) return;
+          var ctx = cardCanvas.getContext("2d");
+          ctx.clearRect(0, 0, cardCanvas.width, cardCanvas.height);
+          if (!ceBg) { ceDrawCover(ctx, cePhoto, cardCanvas.width, cardCanvas.height); return; }
+          ceDrawCover(ctx, ceBg, cardCanvas.width, cardCanvas.height);
+          if (ceCutout) ceDrawCover(ctx, ceCutout, cardCanvas.width, cardCanvas.height);
+        }
+        function updateWallDl() {
+          if (!wallDlEl || !ceAnimal) return;
+          if (ceUrl) { URL.revokeObjectURL(ceUrl); ceUrl = null; }
+          if (!ceBg || !ceCutout) {
+            /* Kein Hintergrund gewählt: der Download IST das Original-Foto. */
+            wallDlEl.href = CARD_PHOTOS[ceAnimal] || "#";
+            wallDlEl.download = "";
+            return;
+          }
+          var c = document.createElement("canvas");
+          c.width = 1080; c.height = 1920;
+          var ctx = c.getContext("2d");
+          ceDrawCover(ctx, ceBg, 1080, 1920);
+          ceDrawCover(ctx, ceCutout, 1080, 1920);
+          if (c.toBlob) {
+            var forAnimal = ceAnimal;
+            c.toBlob(function (blob) {
+              if (!blob || ceAnimal !== forAnimal) return;
+              if (ceUrl) URL.revokeObjectURL(ceUrl);
+              ceUrl = URL.createObjectURL(blob);
+              wallDlEl.href = ceUrl;
+              wallDlEl.download = "epic-voyage-wallpaper-" + forAnimal + ".jpg";
+            }, "image/jpeg", 0.92);
+          }
+        }
+        function ceMarkThumbs() {
+          if (!cbgThumbsEl) return;
+          cbgThumbsEl.querySelectorAll(".bg-thumb").forEach(function (b) {
+            b.classList.toggle("on", ceBgSrc !== null && b.getAttribute("data-src") === ceBgSrc);
+          });
+        }
+        function ceThumb(src, label) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "bg-thumb";
+          b.setAttribute("data-src", src);
+          b.setAttribute("aria-label", label);
+          var im = document.createElement("img");
+          im.src = src; im.alt = ""; im.loading = "lazy";
+          b.appendChild(im);
+          b.addEventListener("click", function () {
+            var img = new Image();
+            img.onload = function () {
+              ceBg = img; ceBgSrc = src;
+              drawCardPhoto();
+              updateWallDl();
+              ceMarkThumbs();
+            };
+            img.src = src;
+          });
+          cbgThumbsEl.appendChild(b);
+        }
+        function ceRenderThumbs() {
+          if (!cbgThumbsEl) return;
+          cbgThumbsEl.innerHTML = "";
+          if (ceCat === "mailobg") {
+            if (cbgSel) cbgSel.hidden = true;
+            for (var k = 1; k <= 25; k++) ceThumb(mailoBgSrc(k), "Photo background: Für Mailo gemacht, picture " + k);
+          } else {
+            if (cbgSel) cbgSel.hidden = false;
+            var set = CBG_SETS[parseInt((cbgSel && cbgSel.value) || "0", 10)];
+            for (var m = 1; m <= 5; m++) ceThumb("assets/" + set[0] + "/slide-" + pad2(m * 2) + ".jpg",
+              "Photo background: " + set[1] + ", motif " + m + ", full screen");
+          }
+          ceMarkThumbs();
+        }
+        function ceEnsureSets() {
+          if (ceSetsReady || !cbgSel) return;
+          ceSetsReady = true;
+          CBG_SETS.forEach(function (s, i) {
+            var o = document.createElement("option");
+            o.value = String(i);
+            o.textContent = s[1];
+            cbgSel.appendChild(o);
+          });
+        }
+        if (cbgSegEl) cbgSegEl.querySelectorAll("[data-cbg-cat]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            ceCat = b.getAttribute("data-cbg-cat");
+            cbgSegEl.querySelectorAll("[data-cbg-cat]").forEach(function (x) {
+              x.setAttribute("aria-pressed", x === b ? "true" : "false");
+            });
+            ceRenderThumbs();
+          });
+        });
+        if (cbgSel) cbgSel.addEventListener("change", ceRenderThumbs);
+        if (cbgOriginalBtn) cbgOriginalBtn.addEventListener("click", function () {
+          ceBg = null; ceBgSrc = null;
+          drawCardPhoto();
+          updateWallDl();
+          ceMarkThumbs();
+        });
+        function initCardEditor(animalId) {
+          ceAnimal = animalId;
+          cePhoto = null; ceCutout = null; ceBg = null; ceBgSrc = null;
+          if (ceUrl) { URL.revokeObjectURL(ceUrl); ceUrl = null; }
+          if (!cardEditorEl) return;
+          cardEditorEl.hidden = true;
+          var photoUrl = CARD_PHOTOS[animalId], cutUrl = CARD_CUTOUTS[animalId];
+          if (!photoUrl || !cutUrl) return;
+          var photoImg = new Image(), cutImg = new Image();
+          photoImg.onload = function () { cePhoto = photoImg; drawCardPhoto(); };
+          cutImg.onload = function () {
+            /* Erst mit geladenem Cutout wird der Editor eingeblendet. */
+            ceCutout = cutImg;
+            ceEnsureSets();
+            ceRenderThumbs();
+            drawCardPhoto();
+            updateWallDl();
+            cardEditorEl.hidden = false;
+          };
+          photoImg.src = photoUrl;
+          cutImg.src = cutUrl;
+        }
+
         window.__rubRevealResult = function (animalId) {
           if (!revealEl) return;
           revealEl.hidden = false;
@@ -6780,6 +7905,7 @@
           if (animalId === "kroko-legendary") revealLegendary();
           else revealFigure(animalId);
           showCard(animalId);
+          initCardEditor(animalId);
           setTimeout(function () {
             revealEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
           }, 350);
@@ -6792,6 +7918,9 @@
           if (revealRigEl) revealRigEl.innerHTML = "";
           if (premiumDlEl) premiumDlEl.hidden = true;
           if (cardEl) { cardEl.hidden = true; if (cardImgEl) cardImgEl.removeAttribute("src"); }
+          if (cardEditorEl) cardEditorEl.hidden = true;
+          ceAnimal = null; cePhoto = null; ceCutout = null; ceBg = null; ceBgSrc = null;
+          if (ceUrl) { URL.revokeObjectURL(ceUrl); ceUrl = null; }
           if (revealEl) revealEl.hidden = true;
         };
 
