@@ -1354,6 +1354,146 @@
     #s2Banner.rar-legendary::before,
     #s2Banner.rar-legendary::after{animation:none;}
   }
+
+  /* ---------- Aufrubbel-Seite: eigene Vollbild-Ansicht ----------
+     Der komplette Entrubbeln-Bereich lebt in dieser festen Ebene über
+     der Hauptseite; Zugang nur über die Feature-Buttons (Glue-Script:
+     window.__rubOpenPage). Die Kopfzeile mit Zurück-Button bleibt beim
+     Scrollen der Seite sichtbar. */
+  .rub-page{
+    --gold-dim: rgba(198, 161, 91, 0.45); --gold-bright: #e9cd7e;
+    position:fixed;inset:0;z-index:120;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    background:var(--bg,#0b0a08);
+  }
+  .rub-page[hidden]{display:none;}
+  .rub-page-bar{
+    position:sticky;top:0;z-index:5;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:10px 14px calc(10px + env(safe-area-inset-top, 0px));
+    padding-top:calc(10px + env(safe-area-inset-top, 0px));
+    background:rgba(10,9,6,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .rub-back{
+    min-height:44px;padding:9px 16px;border-radius:12px;cursor:pointer;
+    border:1px solid var(--gold);background:transparent;
+    color:var(--gold-bright);font:inherit;font-size:14.5px;font-weight:700;
+  }
+  .rub-back:active{transform:scale(.98);}
+  .rub-mode-chip{
+    font-size:12.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--gold-bright);border:1px solid var(--gold-dim);
+    padding:7px 12px;border-radius:999px;white-space:nowrap;
+  }
+  .rub-mode-chip.hidden-mode{
+    color:#241a02;background:linear-gradient(100deg,#a97e22,#f4dc8e 50%,#a97e22);
+    border-color:#ffe9a8;
+  }
+  .rub-page-inner{
+    max-width:680px;margin:0 auto;
+    padding:18px 14px calc(34px + max(env(safe-area-inset-bottom, 0px), 0px));
+  }
+  .rub-page .rub-box{margin-top:0;}
+  #rubStage2Wrap[hidden]{display:none;}
+
+  /* ---------- Stufe-1-Ergebnis: Rig-Figur + Seltenheits-Banner ----------
+     Erscheint erst, wenn die Leiter des gezogenen Tiers komplett
+     aufgerubbelt ist. Die Bühne nutzt dieselben draw-layer-Ebenen
+     (fig-*-Assets, 1408×1760) wie die Ziehung der Stufe 2. */
+  #rubReveal{margin-top:26px;}
+  #rubReveal[hidden]{display:none;}
+  .reveal-stage{
+    position:relative;
+    max-width:400px;margin:0 auto;
+    aspect-ratio:4/5;
+    border-radius:16px;
+    overflow:hidden;
+    border:1px solid var(--gold-dim);
+    background:radial-gradient(ellipse at 50% 40%,#2b2008 0%,#171106 52%,#070707 100%);
+    box-shadow:0 18px 50px rgba(0,0,0,.55);
+  }
+  #revealRig{position:absolute;inset:0;transform-origin:50% 64%;will-change:transform;}
+  #revealBanner{
+    position:absolute;left:50%;top:16px;z-index:6;
+    transform:translateX(-50%) translateY(-14px) scale(.6);
+    opacity:0;pointer-events:none;
+    padding:10px 30px 11px;border-radius:20px;
+    text-align:center;line-height:1.2;
+    transition:opacity .35s ease,transform .35s ease;
+    white-space:nowrap;
+  }
+  #revealBanner .bn-rar{
+    display:block;font-weight:800;letter-spacing:.34em;text-indent:.34em;
+    font-size:clamp(17px,4.6vw,23px);
+  }
+  #revealBanner .bn-name{
+    display:block;margin-top:3px;
+    font-size:clamp(12.5px,3.2vw,15px);font-weight:600;letter-spacing:.06em;
+    opacity:.92;
+  }
+  #revealBanner.show{
+    opacity:1;transform:translateX(-50%) translateY(0) scale(1);
+    animation:badgePop .55s cubic-bezier(.2,1.4,.4,1);
+  }
+  #revealBanner.rar-normal{
+    color:#e6efe0;background:linear-gradient(180deg,#66755f,#49573f);
+    border:1.5px solid #9db08f;
+    box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 14px rgba(140,170,120,.35);
+  }
+  #revealBanner.rar-epic{
+    color:#f6efff;background:linear-gradient(180deg,#8b46e8,#5f27b8);
+    border:1.5px solid #c9a2ff;
+    box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 22px rgba(168,85,247,.65);
+  }
+  #revealBanner.rar-legendary{
+    color:#241a02;
+    background:linear-gradient(100deg,#a97e22 0%,#f4dc8e 30%,#fff3c4 50%,#f4dc8e 70%,#a97e22 100%);
+    background-size:220% 100%;
+    border:1.5px solid #ffe9a8;
+    box-shadow:0 8px 26px rgba(0,0,0,.55),0 0 30px rgba(233,205,126,.8);
+    animation:bannerShine 1.6s linear infinite;
+  }
+  #revealBanner.rar-legendary::before,
+  #revealBanner.rar-legendary::after{
+    content:"";position:absolute;top:50%;
+    width:15px;height:15px;margin-top:-8px;
+    background:#fff6d8;
+    clip-path:polygon(50% 0%,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0% 50%,38% 38%);
+    filter:drop-shadow(0 0 5px rgba(255,240,190,.95));
+    animation:bannerTwinkle .9s ease-in-out infinite alternate;
+  }
+  #revealBanner.rar-legendary::before{left:9px;}
+  #revealBanner.rar-legendary::after{right:9px;animation-delay:.45s;}
+  @media (prefers-reduced-motion: reduce){
+    #revealBanner.show{animation:none;}
+    #revealBanner.rar-legendary{animation:none;}
+    #revealBanner.rar-legendary::before,
+    #revealBanner.rar-legendary::after{animation:none;}
+  }
+  /* Premium-Foto-Download: NUR nach der Legendary-Enthüllung sichtbar */
+  .premium-dl{
+    display:flex;justify-content:center;align-items:center;
+    max-width:400px;margin:14px auto 0;width:100%;
+    text-decoration:none;
+  }
+  .premium-dl[hidden]{display:none;}
+  /* Gegradete Sammelkarte (Slab) nach jeder Enthüllung: wird per JS
+     erst eingeblendet, wenn das Kartenbild erfolgreich geladen ist –
+     eine noch fehlende Datei bleibt unsichtbar und bricht nichts. */
+  #rubCard{margin-top:22px;text-align:center;}
+  #rubCard[hidden]{display:none;}
+  #rubCardImg{
+    display:block;width:min(320px,86%);height:auto;margin:0 auto;
+    border-radius:14px;
+    border:1px solid rgba(233,205,126,.35);
+    box-shadow:0 22px 55px rgba(0,0,0,.6),0 0 24px rgba(233,205,126,.14);
+  }
+  .card-dl{
+    display:flex;justify-content:center;align-items:center;
+    max-width:400px;margin:14px auto 0;width:100%;
+    text-decoration:none;
+  }
     </style>
   </head>
   <body>
@@ -1661,113 +1801,6 @@
               <p class="du-cart-hint feature-note" id="featureBuyNote">Rub Mailo layer by layer and see what he turns into. Somewhere in Step 1 hides the one Mailo who unlocks this — build him right, and the legendary white crocodile is yours. Secure checkout via Stripe opens today around 13:00.</p>
             </div>
 
-            <div class="du-cart-box rub-box" id="rubSection">
-              <div class="step-head"><span class="step-num">3D</span><h3>3D Mode · Entrubbeln 🎲</h3></div>
-              <ol class="rub-steps" aria-label="How the 3D mode works">
-                <li><b>1</b> Build Mailo</li>
-                <li><b>2</b> Unlock</li>
-                <li><b>3</b> Rub him free</li>
-                <li><b>4</b> The draw 🎲</li>
-              </ol>
-              <div id="rubLocked">
-                <div class="feature-teaser-row">
-                  <div class="feature-teaser"><img src="assets/legendary-teaser-verdeckt.webp" alt="The legendary white crocodile — still hidden behind a veil" /></div>
-                  <p class="feature-status">🐊 There is a HIDDEN 3D MODE on this page.<br />Build the right Mailo … and find it.<br />Inside, the LEGENDARY white crocodile is waiting – if you're lucky. ✨</p>
-                </div>
-                <p class="du-cart-hint">Locked. The stage opens the moment your Mailo in Step 1 wears the one right mix — free, no payment needed.</p>
-              </div>
-              <div id="rubOpen" hidden>
-                <p class="rub-sub"><b>Stufe 1 · Entrubbeln</b> — wipe over Mailo's head and body: layer by layer he turns into the white crocodile, 16 fine steps. Pinch to zoom, double-tap works too.</p>
-<div class="stage" id="stage">
-        <div id="zoomWrap">
-          <canvas class="layer" id="layerBase" width="540" height="960"></canvas>
-          <canvas class="layer" id="layerMelt" width="540" height="960"></canvas>
-          <canvas class="layer" id="layerGlow" width="540" height="960"></canvas>
-          <canvas class="layer" id="layerBloom" width="540" height="960"></canvas>
-          <div id="morphLayer">
-            <img id="morph1" src="assets/kroko-fein-k01.webp" alt="" aria-hidden="true">
-            <img id="morph2" src="assets/kroko-fein-k02.webp" alt="" aria-hidden="true">
-            <img id="morph3" src="assets/kroko-fein-k03.webp" alt="" aria-hidden="true">
-            <img id="morph4" src="assets/kroko-fein-k04.webp" alt="" aria-hidden="true">
-            <img id="morph5" src="assets/kroko-fein-k05.webp" alt="" aria-hidden="true">
-            <img id="morph6" src="assets/kroko-fein-k06.webp" alt="" aria-hidden="true">
-            <img id="morph7" src="assets/kroko-fein-k07.webp" alt="" aria-hidden="true">
-            <img id="morph8" src="assets/kroko-fein-k08.webp" alt="" aria-hidden="true">
-            <img id="morph9" src="assets/kroko-fein-k09.webp" alt="" aria-hidden="true">
-            <img id="morph10" src="assets/kroko-fein-k10.webp" alt="" aria-hidden="true">
-            <img id="morph11" src="assets/kroko-fein-k11.webp" alt="" aria-hidden="true">
-            <img id="morph12" src="assets/kroko-fein-k12.webp" alt="" aria-hidden="true">
-            <img id="morph13" src="assets/kroko-fein-k13.webp" alt="" aria-hidden="true">
-            <img id="morph14" src="assets/kroko-fein-k14.webp" alt="" aria-hidden="true">
-            <img id="morph15" src="assets/kroko-fein-k15.webp" alt="" aria-hidden="true">
-            <img id="morph16" src="assets/kroko-fein-k16.webp" alt="" aria-hidden="true">
-          </div>
-          <div id="warpLens"><canvas id="lensCanvas" width="264" height="264"></canvas></div>
-          <div id="brushRing"></div>
-        </div>
-      </div>
-                <p class="melt-status" id="meltStatus">Bereit: Tippe oder wische über eine Stelle im Bild.</p>
-                <button type="button" class="reset-btn" id="meltReset">Zurücksetzen</button>
-                <p class="rub-sub" style="margin-top:30px"><b>Stufe 2 · Superman</b> — tap him, tear off cap, glasses and chain, rip the suit open … then keep rubbing: the draw starts, and one of five figures appears. Five quick hits knock any figure over.</p>
-                <p class="melt-status s2-status" id="s2Status">Bereit: Tippe auf Mailo, um ihn zu schlagen – oder wische über Cap, Brille, Kette und Brust.</p>
-<div class="stage2" id="stage2">
-        <div id="cam2">
-        <div id="s2Glow"></div>
-        <div id="s2Shadow"></div>
-        <div id="rig2">
-          <div class="rig2-layer" id="s2Cape" style="transform-origin:50% 44.3%">
-            <img src="assets/s2-rig-cape.webp" alt="" aria-hidden="true">
-          </div>
-          <div class="rig2-layer" id="s2LegHL" style="transform-origin:31.3% 68.2%">
-            <img src="assets/s2-rig-leg-hl.webp" alt="" aria-hidden="true">
-          </div>
-          <div class="rig2-layer" id="s2LegHR" style="transform-origin:68.9% 68.2%">
-            <img src="assets/s2-rig-leg-hr.webp" alt="" aria-hidden="true">
-          </div>
-          <div class="rig2-layer" id="s2Body" style="transform-origin:50% 50%">
-            <img src="assets/s2-rig-body.webp" alt="" aria-hidden="true">
-            <img class="ov" id="s2Riss1" src="assets/s2-riss-1.webp" alt="" aria-hidden="true">
-            <img class="ov" id="s2Riss2" src="assets/s2-riss-2.webp" alt="" aria-hidden="true">
-            <img class="ov" id="s2Riss3" src="assets/s2-riss-3.webp" alt="" aria-hidden="true">
-            <img class="ov" id="s2Riss4" src="assets/s2-riss-4.webp" alt="" aria-hidden="true">
-            <img class="ov" id="s2OhneKette" src="assets/s2-ohne-kette.webp" alt="" aria-hidden="true">
-          </div>
-          <div class="rig2-layer" id="s2LegFL" style="transform-origin:23.4% 52.3%">
-            <img src="assets/s2-rig-leg-fl.webp" alt="" aria-hidden="true">
-          </div>
-          <div class="rig2-layer" id="s2LegFR" style="transform-origin:76.7% 52.3%">
-            <img src="assets/s2-rig-leg-fr.webp" alt="" aria-hidden="true">
-          </div>
-          <div class="rig2-layer" id="s2Head" style="transform-origin:50% 45.5%">
-            <img src="assets/s2-rig-head.webp" alt="Superman-Mailo mit Beanie, Sportbrille, Goldkette und Grillz">
-            <img class="ov" id="s2OhneCap" src="assets/s2-ohne-cap.webp" alt="" aria-hidden="true">
-            <img class="ov" id="s2OhneBrille" src="assets/s2-ohne-brille.webp" alt="" aria-hidden="true">
-          </div>
-        </div>
-        <div id="drawRig"></div>
-        <div id="flyLayer2"></div>
-        <div id="particleLayer2"></div>
-        </div>
-        <div id="s2Banner" aria-hidden="true">NORMAL</div>
-      </div>
-                <button type="button" class="reset-btn" id="s2Reset">Stufe 2 zurücksetzen</button>
-                <button class="acc-head" type="button" data-acc-head aria-expanded="false" style="margin-top:26px">
-                  <span class="acc-title">🖼️ Stage background</span>
-                  <span class="acc-arrow" aria-hidden="true">▾</span>
-                </button>
-                <div class="acc-panel" data-acc-panel>
-                  <p class="du-cart-hint" style="margin:4px 0 10px">Free for now: pick a backdrop — the figure always stays in front, and nothing about your rub progress resets.</p>
-                  <button class="du-btn util" type="button" id="rubSoundBtn" aria-pressed="true" style="margin:0 0 12px">🔊 Sound: on</button>
-                  <div class="seg rbg-seg" id="rbgSeg" role="group" aria-label="Background category">
-                    <button type="button" data-rbg-cat="mailobg" aria-pressed="true">🐶 Für Mailo gemacht</button>
-                    <button type="button" data-rbg-cat="sets" aria-pressed="false">Sets</button>
-                  </div>
-                  <select class="bg-select" id="rbgSetSelect" aria-label="Choose a wallpaper set" hidden></select>
-                  <div class="bg-thumbs rbg-thumbs" id="rbgThumbs" aria-label="Choose a stage background"></div>
-                  <button class="du-btn util" type="button" id="rbgOriginal" style="margin-top:10px">↺ Original stage backdrop</button>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -1969,6 +2002,118 @@
         <span>New sets daily at 09:00, 12:30 &amp; 19:00 · Which one is your lock screen? 1–5</span>
       </div>
     </footer>
+
+    <!-- ============================================================
+         Aufrubbel-Seite: eigene Vollbild-Ansicht in derselben Datei.
+         Zugang NUR über die Feature-Buttons auf der Hauptseite
+         (zentrale Einstiegsfunktion: window.__rubOpenPage im Glue-Script).
+         ============================================================ -->
+    <div class="rub-page" id="rubPage" hidden role="dialog" aria-modal="true" aria-label="Entrubbeln – rub Mailo free">
+      <div class="rub-page-bar">
+        <button type="button" class="rub-back" id="rubBackBtn">← Back to Mailo’s studio</button>
+        <span class="rub-mode-chip" id="rubModeChip">Normal Mode</span>
+      </div>
+      <div class="rub-page-inner">
+            <div class="du-cart-box rub-box" id="rubSection">
+              <div class="step-head"><span class="step-num">3D</span><h3>Entrubbeln 🎲</h3></div>
+              <ol class="rub-steps" aria-label="How the 3D mode works">
+                <li><b>1</b> Build Mailo</li>
+                <li><b>2</b> Unlock</li>
+                <li><b>3</b> Rub him free</li>
+                <li><b>4</b> The draw 🎲</li>
+              </ol>
+              <div id="rubOpen">
+                <p class="rub-sub"><b>Stufe 1 · Entrubbeln</b> — wipe over Mailo's head and body: layer by layer he turns into a surprise animal — which one is hiding inside is drawn by chance, and every animal rubs free along its own fine ladder. Pinch to zoom, double-tap works too.</p>
+<div class="stage" id="stage">
+        <div id="zoomWrap">
+          <canvas class="layer" id="layerBase" width="540" height="960"></canvas>
+          <canvas class="layer" id="layerMelt" width="540" height="960"></canvas>
+          <canvas class="layer" id="layerGlow" width="540" height="960"></canvas>
+          <canvas class="layer" id="layerBloom" width="540" height="960"></canvas>
+          <div id="morphLayer">
+          </div>
+          <div id="warpLens"><canvas id="lensCanvas" width="264" height="264"></canvas></div>
+          <div id="brushRing"></div>
+        </div>
+      </div>
+                <p class="melt-status" id="meltStatus">Bereit: Tippe oder wische über eine Stelle im Bild.</p>
+                <button type="button" class="reset-btn" id="meltReset">Zurücksetzen</button>
+                <div id="rubReveal" hidden>
+                  <div class="reveal-stage" id="revealStage">
+                    <div id="revealRig"></div>
+                    <div id="revealBanner" aria-hidden="true"></div>
+                  </div>
+                  <p class="melt-status" id="revealStatus" role="status"></p>
+                  <a class="btn btn-primary premium-dl" id="premiumDl" href="#" download hidden>Download your Premium Photo 📸</a>
+                  <div id="rubCard" hidden>
+                    <img id="rubCardImg" alt="Your graded collector card" />
+                    <a class="btn btn-primary card-dl" id="cardDl" href="#" download>Download your Collector Card 🎴</a>
+                  </div>
+                </div>
+                <div id="rubStage2Wrap">
+                <p class="rub-sub" style="margin-top:30px"><b>Stufe 2 · Superman</b> — tap him, tear off cap, glasses and chain, rip the suit open … then keep rubbing: the draw starts, and one of five figures appears. Five quick hits knock any figure over.</p>
+                <p class="melt-status s2-status" id="s2Status">Bereit: Tippe auf Mailo, um ihn zu schlagen – oder wische über Cap, Brille, Kette und Brust.</p>
+<div class="stage2" id="stage2">
+        <div id="cam2">
+        <div id="s2Glow"></div>
+        <div id="s2Shadow"></div>
+        <div id="rig2">
+          <div class="rig2-layer" id="s2Cape" style="transform-origin:50% 44.3%">
+            <img src="assets/s2-rig-cape.webp" alt="" aria-hidden="true">
+          </div>
+          <div class="rig2-layer" id="s2LegHL" style="transform-origin:31.3% 68.2%">
+            <img src="assets/s2-rig-leg-hl.webp" alt="" aria-hidden="true">
+          </div>
+          <div class="rig2-layer" id="s2LegHR" style="transform-origin:68.9% 68.2%">
+            <img src="assets/s2-rig-leg-hr.webp" alt="" aria-hidden="true">
+          </div>
+          <div class="rig2-layer" id="s2Body" style="transform-origin:50% 50%">
+            <img src="assets/s2-rig-body.webp" alt="" aria-hidden="true">
+            <img class="ov" id="s2Riss1" src="assets/s2-riss-1.webp" alt="" aria-hidden="true">
+            <img class="ov" id="s2Riss2" src="assets/s2-riss-2.webp" alt="" aria-hidden="true">
+            <img class="ov" id="s2Riss3" src="assets/s2-riss-3.webp" alt="" aria-hidden="true">
+            <img class="ov" id="s2Riss4" src="assets/s2-riss-4.webp" alt="" aria-hidden="true">
+            <img class="ov" id="s2OhneKette" src="assets/s2-ohne-kette.webp" alt="" aria-hidden="true">
+          </div>
+          <div class="rig2-layer" id="s2LegFL" style="transform-origin:23.4% 52.3%">
+            <img src="assets/s2-rig-leg-fl.webp" alt="" aria-hidden="true">
+          </div>
+          <div class="rig2-layer" id="s2LegFR" style="transform-origin:76.7% 52.3%">
+            <img src="assets/s2-rig-leg-fr.webp" alt="" aria-hidden="true">
+          </div>
+          <div class="rig2-layer" id="s2Head" style="transform-origin:50% 45.5%">
+            <img src="assets/s2-rig-head.webp" alt="Superman-Mailo mit Beanie, Sportbrille, Goldkette und Grillz">
+            <img class="ov" id="s2OhneCap" src="assets/s2-ohne-cap.webp" alt="" aria-hidden="true">
+            <img class="ov" id="s2OhneBrille" src="assets/s2-ohne-brille.webp" alt="" aria-hidden="true">
+          </div>
+        </div>
+        <div id="drawRig"></div>
+        <div id="flyLayer2"></div>
+        <div id="particleLayer2"></div>
+        </div>
+        <div id="s2Banner" aria-hidden="true">NORMAL</div>
+      </div>
+                <button type="button" class="reset-btn" id="s2Reset">Stufe 2 zurücksetzen</button>
+                </div>
+                <button class="acc-head" type="button" data-acc-head aria-expanded="false" style="margin-top:26px">
+                  <span class="acc-title">🖼️ Stage background</span>
+                  <span class="acc-arrow" aria-hidden="true">▾</span>
+                </button>
+                <div class="acc-panel" data-acc-panel>
+                  <p class="du-cart-hint" style="margin:4px 0 10px">Free for now: pick a backdrop — the figure always stays in front, and nothing about your rub progress resets.</p>
+                  <button class="du-btn util" type="button" id="rubSoundBtn" aria-pressed="true" style="margin:0 0 12px">🔊 Sound: on</button>
+                  <div class="seg rbg-seg" id="rbgSeg" role="group" aria-label="Background category">
+                    <button type="button" data-rbg-cat="mailobg" aria-pressed="true">🐶 Für Mailo gemacht</button>
+                    <button type="button" data-rbg-cat="sets" aria-pressed="false">Sets</button>
+                  </div>
+                  <select class="bg-select" id="rbgSetSelect" aria-label="Choose a wallpaper set" hidden></select>
+                  <div class="bg-thumbs rbg-thumbs" id="rbgThumbs" aria-label="Choose a stage background"></div>
+                  <button class="du-btn util" type="button" id="rbgOriginal" style="margin-top:10px">↺ Original stage backdrop</button>
+                </div>
+              </div>
+            </div>
+      </div>
+    </div>
 
     <script>
       /* All 23 sets from the posting queue (dog versions). Order: Space,
@@ -2574,12 +2719,20 @@
         var featureStatus = document.getElementById("featureBuyStatus");
         var featureBtn = document.getElementById("featureBuyBtn");
         var featureNote = document.getElementById("featureBuyNote");
-        /* Same placeholder behaviour as the shop buttons: until the
-           Stripe link lands, a click just flashes the note below. */
+        /* Feature button = the ONLY door to the rub page. No payment
+           yet (Stripe stays parked): the click hands over to the one
+           central entry function (window.__rubOpenPage in the glue
+           script), which is exactly where a checkout step will slot
+           in later. Mode follows the live unlock state: the exact
+           Boss mix opens HIDDEN mode, everything else NORMAL mode. */
         if (featureBtn && featureNote) {
           featureBtn.addEventListener("click", function () {
-            featureNote.classList.add("flash");
-            setTimeout(function () { featureNote.classList.remove("flash"); }, 1400);
+            if (window.__rubOpenPage) {
+              window.__rubOpenPage(isHiddenUnlocked() ? "hidden" : "normal");
+            } else {
+              featureNote.classList.add("flash");
+              setTimeout(function () { featureNote.classList.remove("flash"); }, 1400);
+            }
           });
         }
         var catsEl = document.getElementById("duCats");
@@ -4643,10 +4796,177 @@
   var glowCv  = document.getElementById('layerGlow');
   var bloomCv = document.getElementById('layerBloom');
   var zoomWrap = document.getElementById('zoomWrap');
-  var MORPH_MAX = 16;
+  var morphLayer = document.getElementById('morphLayer');
+
+  /* ---------- Tier-Ziehung + Detail-Leitern ----------
+     Beim Betreten der Aufrubbel-Seite mit frischem Stand und bei jedem
+     Reset wird das Tier per Wahrscheinlichkeit gezogen – aufgerubbelt
+     wird GENAU dieses Tier mit SEINER Detail-Leiter (Overlays in
+     assets/leitern/<ordner>/, per Differencing auf exakt derselben
+     sitzenden Mailo-Basis produziert: deckungsgleich, gleiche Pose,
+     kein Foto-im-Foto).
+     Pools: HIDDEN enthält das legendäre weisse Krokodil (2 %);
+     NORMAL enthält KEIN Legendary – nur Normal/Episch, die Gewichte
+     werden im Code normalisiert. Der Löwe ist NICHT im Pool. */
+  var LADDER_TEXT = {
+    weiss: [
+      'Die Stelle reagiert – ein Glanz legt sich über das Fell …',
+      'Das Fell lichtet sich leicht …',
+      'Das Schnauzenfell wird dünner, die Haut schimmert durch …',
+      'Die Haut wird sichtbar, die Schnauze ist fast kahl …',
+      'Ein kleiner Knochenfleck an der Nasenbrücke – mit haarfeiner Blutspur …',
+      'Nur Knochen: der Schnauzenschädel liegt sauber weiss frei …',
+      'Erste Schuppen-Knospen an den Knochenrändern …',
+      'Schuppen wachsen über den Knochen …',
+      'Schuppen über die halbe Schnauze …',
+      'Die Schnauze ist geschuppt – noch mit Hundenase …',
+      'Die Schuppen breiten sich Richtung Wangen und Kiefer aus …',
+      'Die Schnauze ist voll geschuppt …',
+      'Die Schuppen wachsen Richtung Stirn und Wangen …',
+      'Das Gesicht ist voll geschuppt – Brille auf der Stirn, noch Hundeohren …',
+      'Die Schuppen werden feiner, der Ausdruck freundlich …',
+      'Zum Hals hin werden die Schuppen kleiner – weicher Übergang …',
+      'Der Kopf ist voll geschuppt – noch in Hundeform …',
+      'Die Schnauze wird breiter und flacher, die Ohren kürzer …',
+      'Die Ohren sind fast weg – der Kopf fast in Kroko-Form …',
+      'Letzte Hundeform-Stufe: der Kopf ist geschuppt …',
+      'Die Ohren sind weg, der Mund geschlossen – die Brille noch auf der Stirn …',
+      'Die Brille ist weg, der Kopf runder und voll geschuppt …',
+      'Der Kroko-Kopf ist geformt – der Mund noch geschlossen …',
+      'Ein Grinsen mit Zähnen …',
+      'Der Mund öffnet sich leicht …',
+      'Der Mund ist halb offen …',
+      'Der Mund ist weit offen …',
+      'Die Verwandlung breitet sich über Hals und Brust aus …',
+      'Verwandlung komplett: das LEGENDÄRE weisse Krokodil! Reset setzt alles zurück.'],
+    normal: [
+      'Die Stelle reagiert – ein Glanz legt sich über das Fell …',
+      'Das Fell lichtet sich leicht …',
+      'Das Schnauzenfell wird dünner, die Haut schimmert durch …',
+      'Die Haut wird sichtbar, die Schnauze ist fast kahl …',
+      'Ein kleiner Knochenfleck an der Nasenbrücke – mit haarfeiner Blutspur …',
+      'Nur Knochen: der Schnauzenschädel liegt sauber weiss frei …',
+      'Erste grün-braune Schuppen-Knospen an den Knochenrändern …',
+      'Schuppen wachsen über den Knochen …',
+      'Schuppen über die halbe Schnauze …',
+      'Die Schnauze ist geschuppt – noch mit Hundenase …',
+      'Die Schuppen breiten sich Richtung Wangen und Kiefer aus …',
+      'Die Schnauze ist voll geschuppt …',
+      'Die Schuppen wachsen Richtung Stirn und Wangen …',
+      'Das Gesicht ist voll geschuppt – Brille auf der Stirn, noch Hundeohren …',
+      'Die Schuppen werden feiner, der Ausdruck freundlich …',
+      'Zum Hals hin werden die Schuppen kleiner – weicher Übergang …',
+      'Der Kopf ist voll geschuppt – noch in Hundeform …',
+      'Die Schnauze wird breiter und flacher, die Ohren kürzer …',
+      'Die Ohren sind fast weg – der Kopf fast in Kroko-Form …',
+      'Letzte Hundeform-Stufe: der Kopf ist geschuppt …',
+      'Der Kroko-Kopf ist geformt – der Mund noch geschlossen …',
+      'Ein Grinsen mit Zähnen …',
+      'Der Mund öffnet sich leicht …',
+      'Der Mund ist halb offen …',
+      'Der Mund ist weit offen …',
+      'Die Verwandlung breitet sich über Hals und Brust aus …',
+      'Verwandlung komplett: Mailo ist ein normales Krokodil! Reset setzt alles zurück.'],
+    elefant: [
+      'Die Stelle reagiert – ein Glanz legt sich über das Fell …',
+      'Das Fell lichtet sich leicht …',
+      'Das Fell wird deutlich dünner, die Haut schimmert an Stirn und Wangen durch …',
+      'Die Haut ist sichtbar – Kappe und Brille sind weg …',
+      'Ein kleiner Knochenfleck an der Stirn – mit haarfeiner Blutspur …',
+      'Wenig Blut + Knochen: der Schädel liegt weitgehend frei …',
+      'Nur Knochen: der Schädel liegt sauber weiss frei …',
+      'Erste graue Elefantenhaut-Knospen über dem Stirn-Knochen, ein winziger Rüsselansatz …',
+      'Graue Haut wächst, der Rüssel setzt an, die Ohren beginnen …',
+      'Der Rüssel wird etwas länger, die Ohren grösser und runder …',
+      'Der Rüssel ist klar länger, die Ohren grösser …',
+      'Die Ohren fast voll ausgebreitet, winzige Stosszahn-Knospen …',
+      'Grosse runde Ohren und kleine Stosszähne …',
+      'Feinschliff: die Hauttextur wird feiner, der Übergang zum Halsfell weicher …',
+      'Verwandlung komplett: Mailo ist ein Elefant! Reset setzt alles zurück.'],
+    tiger: [
+      'Die Stelle reagiert – ein Glanz legt sich über das Fell …',
+      'Ein minimaler Orange-Schimmer …',
+      'Erste feine Streifen-Schatten in der Stirn …',
+      'Die Streifen werden deutlicher – die Kappe ist noch auf …',
+      'Die Kappe ist weg: leichter Orange-Wash, die Streifen klarer, die Ohren noch lang …',
+      'Orange und Streifen auf der Stirn …',
+      'Die Ohren werden kürzer und runder, Orange auf den Wangen …',
+      'Runde Tigerohren, die Streifen werden stärker …',
+      'Die Schnauze wird breiter und tigerförmiger, die Nase grösser und rosa – die Brille noch auf …',
+      'Das Tiger-Gesicht formt sich – die Brille ist weg …',
+      'Der Tigerkopf ist fast voll da …',
+      'Die Streifen werden feiner und dichter, der Hals-Übergang weicher …',
+      'Der Tigerkopf wird voller …',
+      'Verwandlung komplett: Mailo ist ein Tiger! Reset setzt alles zurück.'],
+    pony: [
+      'Die Stelle reagiert – ein Glanz legt sich über das Fell …',
+      'Das Fell wird dünner, die Haut schimmert durch …',
+      'Die Haut-Stufe: das Fell ist weg, glatte helle Haut – Kappe und Brille sind weg …',
+      'Ein kleiner Knochenfleck an der Stirn – mit haarfeiner Blutspur …',
+      'Der Knochen liegt teilweise frei: Stirn und Schnauzenrücken …',
+      'Nur Knochen: der Schädel liegt komplett und sauber weiss frei …',
+      'Die Schnauze beginnt sich über dem Knochen zu verlängern, die Ohrenspitzen formen sich …',
+      'Die Schnauze ist halb verlängert, die Nüstern angedeutet …',
+      'Die Form ist über den Knochen gewachsen: ein kurzes Pony-Gesicht …',
+      'Die Ohren sind spitz fertig ausgeformt, ein feiner Mähnenansatz am Hals …',
+      'Der Ponykopf ist da: lange Schnauze, spitze Ohren, Mähne …',
+      'Die Mähne wird deutlich voller, längere Strähnen, der Übergang weicher …',
+      'Verwandlung komplett: Mailo ist ein Pony! Reset setzt alles zurück.']
+  };
+  /* Tier → Leiter. holds = Stufen (1-basiert), die ~2100 ms stehen
+     bleiben (die inhaltlichen Stufen „wenig Blut + Knochen“ und
+     „nur Knochen“ laut Leiter-README); alle übrigen Stufen ~1200 ms,
+     der Crossfade selbst immer scharfe 700 ms Opacity. */
+  var ANIMALS = {
+    'kroko-legendary': {ladder: 'weiss',   count: 29, holds: [5, 6]},
+    'kroko-normal':    {ladder: 'normal',  count: 27, holds: [5, 6]},
+    'elefant':         {ladder: 'elefant', count: 15, holds: [5, 6, 7]},
+    'tiger':           {ladder: 'tiger',   count: 14, holds: []},
+    'pony':            {ladder: 'pony',    count: 13, holds: [4, 6]}
+  };
+  var POOLS = {
+    hidden: [['kroko-legendary', 2], ['tiger', 14], ['pony', 14], ['kroko-normal', 35], ['elefant', 35]],
+    normal: [['kroko-normal', 35], ['elefant', 35], ['tiger', 14], ['pony', 14]]
+  };
+  var rubMode = 'normal';   /* 'normal' | 'hidden' – von der Glue-Schicht gesetzt */
+  var curAnimal = null;     /* Figuren-ID des gezogenen Tiers */
+  var ladderForMode = null; /* Modus, für den die aktuelle Leiter gezogen wurde */
+  var MORPH_MAX = 0;
   var morphEls = [null];
-  for(var mi = 1; mi <= MORPH_MAX; mi++)
-    morphEls.push(document.getElementById('morph' + mi));
+  var MORPH_DUR = [0];
+  var MORPH_TEXT = [''];
+  function drawAnimal(mode){
+    var pool = POOLS[mode] || POOLS.normal;
+    var total = 0, i;
+    for(i = 0; i < pool.length; i++) total += pool[i][1];
+    var roll = Math.random() * total, acc = 0;
+    for(i = 0; i < pool.length; i++){
+      acc += pool[i][1];
+      if(roll < acc) return pool[i][0];
+    }
+    return pool[pool.length - 1][0];
+  }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function setupLadder(animalId){
+    curAnimal = animalId;
+    ladderForMode = rubMode;
+    var A = ANIMALS[animalId];
+    MORPH_MAX = A.count;
+    MORPH_DUR = [0];
+    for(var s = 1; s <= A.count; s++)
+      MORPH_DUR.push(A.holds.indexOf(s) >= 0 ? 2100 : 1200);
+    MORPH_TEXT = [''].concat(LADDER_TEXT[A.ladder]);
+    morphEls = [null];
+    morphLayer.innerHTML = '';
+    for(var i = 1; i <= A.count; i++){
+      var im = document.createElement('img');
+      im.src = 'assets/leitern/' + A.ladder + '/stage-' + pad2(i) + '.webp';
+      im.alt = '';
+      im.setAttribute('aria-hidden', 'true');
+      morphLayer.appendChild(im);
+      morphEls.push(im);
+    }
+  }
   var lensEl  = document.getElementById('warpLens');
   var lensCv  = document.getElementById('lensCanvas');
   var brushEl = document.getElementById('brushRing');
@@ -4835,54 +5155,35 @@
     compRegion(gtx, rx, ry, rw, rh, goldC, [base.band, maskC], null, 0.38);
   }
 
-  /* Verwandlung als feine 16-Stufen-Krokodil-Leiter (deckungsgleiche
-     Overlays k01–k16 statt Kopf-Aufsetzen):
-     morphStage = höchste fertig eingeblendete Stufe (0–16),
+  /* Verwandlung als feine Detail-Leiter des gezogenen Tiers
+     (deckungsgleiche Overlays statt Kopf-Aufsetzen):
+     morphStage = höchste fertig eingeblendete Stufe (0–MORPH_MAX),
      morphAnim = laufender Crossfade {stage, t0} */
   var morphStage = 0, morphAnim = null;
   var headTravel = 0;
   var dispScale = 1; /* Anzeige-px pro internem px (nur bei pointerdown/resize gelesen) */
 
-  /* ---------- Verwandlung: feine 16-Stufen-Krokodil-Leiter ----------
-     Die Stufen k01–k16 laufen in fester Reihenfolge: Reaktion/Glanz →
-     Fell zurück → Haut zurück → wenig Blut + Knochen → nur Knochen →
-     Leder wächst → Kopf komplett → Ausbreitung über Hals und Brust →
+  /* ---------- Verwandlung: feine Detail-Leiter des gezogenen Tiers ----------
+     Die Stufen der jeweiligen Leiter laufen in fester Reihenfolge:
+     Reaktion/Glanz → Fell zurück → Haut zurück → wenig Blut + Knochen
+     → nur Knochen → Material/Form wächst → Kopf komplett →
      Ganzkörper. Jede Stufe geht per SCHARFEM Opacity-Crossfade
      (700 ms) in die nächste über – KEIN Blur-Filter, KEINE weiche
      Maske: Die Stufe wird gleichmässig über das ganze Bild sichtbar
      und bleibt danach kurz voll stehen (Standzeit), besonders die
-     Stufen 5 (wenig Blut + Knochen) und 8 (nur Knochen), damit
-     Knochen und die feine Blutspur wirklich zu erkennen sind.
+     Blut-/Knochen-Stufen der Leiter (~2100 ms), damit Knochen und die
+     feine Blutspur wirklich zu erkennen sind.
      Erreichte Stufen bleiben stabil liegen; nur der Reset setzt die
-     Leiter zurück.
+     Leiter zurück (und zieht ein neues Tier).
      Schwelle: Stufe n startet ab ca. n × 2 Wischzügen auf dem
      Kopf-/Oberkörper-Konto (headTravel / PASSLEN). Ist das Konto beim
      Ende einer Einblendung schon weiter, startet die nächste Stufe
-     direkt im Anschluss – so ist Stufe 16 in einem Durchlauf erreichbar. */
-  /* Stufen-Dauer total = 700 ms Crossfade + Standzeit. Die Blut-/
-     Knochen-Stufen 5 und 8 stehen deutlich länger (2100 ms), damit man
-     Knochen und Blutspur klar sieht, bevor die nächste Stufe kommt. */
+     direkt im Anschluss – so ist die letzte Stufe in einem Durchlauf
+     erreichbar. */
+  /* Stufen-Dauer total = 700 ms Crossfade + Standzeit. MORPH_DUR und
+     MORPH_TEXT kommen aus setupLadder(): Die Blut-/Knochen-Stufen der
+     jeweiligen Leiter stehen ~2100 ms, alle übrigen ~1200 ms. */
   var MORPH_FADE = 700;
-  var MORPH_DUR = [0,
-    1200, 1200, 1200, 1200, 2100, 1300, 1300,
-    2100, 1200, 1200, 1200, 1200, 1200, 1200, 1200, 1200];
-  var MORPH_TEXT = ['',
-    'Die Stelle reagiert – ein Glanz legt sich über das Fell …',
-    'Das Fell geht zurück …',
-    'Das Fell geht weiter zurück, die Haut scheint durch …',
-    'Die Haut geht zurück …',
-    'Nur wenig Blut – und der Knochen scheint schon durch …',
-    'Mehr Knochen wird sichtbar …',
-    'Fast nur noch Knochen am Kopf …',
-    'Knochen wird sichtbar: Der Schädel liegt frei …',
-    'Erste Schuppen wachsen über den Knochen …',
-    'Krokodilleder wächst …',
-    'Das Leder breitet sich über den Kopf aus …',
-    'Der Kopf ist fast komplett Leder …',
-    'Der Kopf ist verwandelt – Krokodil komplett …',
-    'Die Verwandlung breitet sich auf den Hals aus …',
-    'Verwandlung breitet sich aus – Brust und Körper folgen …',
-    'Verwandlung komplett: Mailo ist ein weisses Krokodil! Reset setzt alles zurück.'];
   function morphThreshold(s){ return s * 2; } /* Stufe n ab n×2 Wischzügen */
   function startMorphStage(s){
     if(window.__rubVibe) window.__rubVibe(14);
@@ -4933,7 +5234,7 @@
         lockStatus();
         if(window.__rubVibe) window.__rubVibe([30, 40, 30]);
         if(window.__rubChime) window.__rubChime('transform');
-        if(window.__rubStage1Done) window.__rubStage1Done();
+        if(window.__rubRevealResult) window.__rubRevealResult(curAnimal);
       }else if(!maybeAdvanceMorph()){
         setStatus(MORPH_TEXT[morphStage] + ' Weiter über Kopf und Oberkörper wischen …');
         lockStatus();
@@ -4962,7 +5263,7 @@
     travel[i] += amt;
     var zone = zoneAt(x, y);
     if(zone === 'head' || zone === 'neck'){
-      /* Kopf-/Oberkörper-Konto der 16-Stufen-Leiter: Stufe n ab n×2 Zügen. */
+      /* Kopf-/Oberkörper-Konto der Tier-Leiter: Stufe n ab n×2 Zügen. */
       headTravel += amt;
       maybeAdvanceMorph();
     }
@@ -5068,7 +5369,7 @@
       if(morphStage === 0) setStatusKeyed('head' + hp,
         'Kopf und Oberkörper: ' + hp + '× gewischt – ab 2× beginnt die Verwandlung, Stufe für Stufe.');
       else setStatusKeyed('mNext' + morphStage + '_' + hp,
-        MORPH_TEXT[morphStage] + ' (Stufe ' + morphStage + ' von 16 – weiter wischen: Stufe ' +
+        MORPH_TEXT[morphStage] + ' (Stufe ' + morphStage + ' von ' + MORPH_MAX + ' – weiter wischen: Stufe ' +
         (morphStage + 1) + ' ab ' + morphThreshold(morphStage + 1) + '×.)');
       return;
     }
@@ -5279,7 +5580,7 @@
   window.addEventListener('resize', cacheRect, {passive: true});
 
   /* ---------- Reset: Maske, Ebenen, Verwandlung und Zähler zurück ---------- */
-  resetBtn.addEventListener('click', function(){
+  function resetStage1State(){
     mctx.clearRect(0, 0, W, H);
     mtx.clearRect(0, 0, W, H);
     gtx.clearRect(0, 0, W, H);
@@ -5293,7 +5594,28 @@
     travel = new Float32Array(COLS * ROWS);
     lastKey = '';
     setStatus('Zurückgesetzt. Bereit: Tippe oder wische über eine Stelle im Bild.');
+  }
+  resetBtn.addEventListener('click', function(){
+    resetStage1State();
+    /* Jeder Reset zieht ein NEUES Tier aus dem Pool des aktuellen
+       Modus und baut dessen Leiter frisch auf. */
+    if(window.__rubHideReveal) window.__rubHideReveal();
+    setupLadder(drawAnimal(rubMode));
   });
+
+  /* Einstieg von der Glue-Schicht (Aufrubbel-Seite wird betreten):
+     Modus setzen. Bei Moduswechsel oder frischem Stand wird der
+     Stand zurückgesetzt und ein neues Tier gezogen; läuft eine
+     Leiter schon, bleibt ihr Fortschritt beim Wiedereintritt. */
+  window.__rubEnterStage1 = function(mode){
+    var fresh = (morphStage === 0 && !morphAnim && headTravel === 0);
+    rubMode = mode;
+    if(fresh || !curAnimal || mode !== ladderForMode){
+      if(window.__rubHideReveal) window.__rubHideReveal();
+      resetStage1State();
+      setupLadder(drawAnimal(rubMode));
+    }
+  };
 
   /* Hintergrund von aussen tauschbar (Hintergrund-Waehler der
      Homepage): laedt das Bild deckend (cover) in die Basis-Ebene.
@@ -5338,6 +5660,10 @@
   }
   if(bgImg.complete && bgImg.naturalWidth > 0 && !bgCanvas) bgImg.onload();
   if(mailoImg.complete && mailoImg.naturalWidth > 0 && !base) mailoImg.onload();
+  /* Startstand: ein Tier aus dem Normal-Pool ist bereits gezogen,
+     damit die Bühne nie leer steht; der Seiteneinstieg zieht bei
+     frischem Stand ohnehin neu (window.__rubEnterStage1). */
+  setupLadder(drawAnimal(rubMode));
 })();
 
 </script>
@@ -5801,6 +6127,10 @@
         {n: 'kopf', p: [670, 790]}]}
   };
 
+  /* Die Stufe-1-Enthüllung (Glue-Script) nutzt dieselbe Figuren-Tabelle
+     (Ebenen + Drehpunkte) für ihre Ergebnis-Bühne. */
+  window.__rubFigures = FIGURES;
+
   var drawActive = false;  /* Ergebnis-Figur steht in der Szene */
   var drawPending = 0;     /* Zeitstempel, ab dem die Ziehung erscheint */
   var drawFig = null;      /* aktuell gezogene Figur (FIGURES-Eintrag) */
@@ -6204,29 +6534,236 @@
 
     <script>
       /* ================================================================
-         3D Mode glue: unlock state (driven live by Step 1's apply()),
-         Stufe 1 -> draw hand-off, collapsible tools panels and the
-         stage-background picker. Unlocking is FREE — the feature buy
-         button above stays a pure price display (Stripe is parked)
-         and never gates this section.
+         Aufrubbel-Seite glue: zentrale Einstiegsfunktion für den
+         Seitenwechsel (die Feature-Buttons sind die einzige Tür),
+         Stufe-1-Enthüllung inkl. Legendary-Slot + Premium-Download,
+         Unlock-State aus Schritt 1, einklappbare Panels und der
+         Bühnen-Hintergrund-Wähler. Keine Zahlung (Stripe geparkt) —
+         der Zahlungsschritt hängt später in openRubPage().
          ================================================================ */
       (function () {
         var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        var lockedEl = document.getElementById("rubLocked");
-        var openEl = document.getElementById("rubOpen");
 
-        window.__rubUnlock = function (u) {
-          if (lockedEl) lockedEl.hidden = !!u;
-          if (openEl) openEl.hidden = !u;
+        /* ============================================================
+           PREMIUM-PHOTO (Legendary-Belohnung, nur HIDDEN-Modus):
+           Superman-Mailo + legendäres Krokodil auf Gold. Der Download-
+           Button erscheint NUR nach der Legendary-Enthüllung; die
+           Datei wird über diese Konstante referenziert und sonst
+           nirgends auf der Seite geladen – fehlt sie, bricht nichts.
+           ============================================================ */
+        var PREMIUM_PHOTO_URL = "assets/premium-foto-superman-kroko-gold.jpg";
+
+        /* ============================================================
+           GEGRADETE SAMMELKARTEN (Slab-Stil) nach jeder Enthüllung:
+           Legendary = „GEM MT 10“, alle anderen Tiere = Note „8“.
+           Die Kartenbilder werden separat produziert; der Container
+           wird NUR eingeblendet, wenn das jeweilige Bild erfolgreich
+           lädt – eine fehlende Datei bricht nichts und wird nirgends
+           sonst auf der Seite referenziert.
+           ============================================================ */
+        var CARD_IMAGES = {
+          "kroko-legendary": "assets/karten/karte-legendary-10.jpg",
+          "tiger": "assets/karten/karte-tiger-8.jpg",
+          "pony": "assets/karten/karte-pony-8.jpg",
+          "elefant": "assets/karten/karte-elefant-8.jpg",
+          "kroko-normal": "assets/karten/karte-kroko-normal-8.jpg"
         };
 
-        /* Stufe 1 finished (k16): the draw runs in the Stufe-2 scene. */
-        window.__rubStage1Done = function () {
+        /* Freischalt-Zustand (live aus Schritt 1): entscheidet nur noch,
+           welcher Button auf der Hauptseite steht (CHF 5 / CHF 10) und
+           in welchem Modus die Aufrubbel-Seite geöffnet wird. */
+        var hiddenUnlocked = false;
+        window.__rubUnlock = function (u) { hiddenUnlocked = !!u; };
+
+        /* ============================================================
+           ZENTRALE EINSTIEGSFUNKTION – Seitenwechsel zur Aufrubbel-Seite.
+           Die Feature-Buttons der Hauptseite rufen NUR diese Funktion:
+             openRubPage('normal')  → Buy Normal – CHF 5
+             openRubPage('hidden')  → Hidden Feature Buy – CHF 10
+           >>> ZAHLUNG SPÄTER HIER EINHÄNGEN: Wenn Stripe live geht,
+           startet diese Funktion zuerst den Checkout und ruft erst
+           nach erfolgreicher Zahlung showRubPage(mode) auf. <<<
+           Aktuell (Stripe geparkt) führt der Button direkt weiter.
+           ============================================================ */
+        var rubPageEl = document.getElementById("rubPage");
+        var rubModeChip = document.getElementById("rubModeChip");
+        var rubStage2Wrap = document.getElementById("rubStage2Wrap");
+        function openRubPage(mode) {
+          /* Zahlungsschritt (später): hier Checkout einfügen und erst
+             bei Erfolg showRubPage(mode) aufrufen. */
+          showRubPage(mode);
+        }
+        function showRubPage(mode) {
+          if (!rubPageEl) return;
+          rubPageEl.hidden = false;
+          document.body.style.overflow = "hidden";
+          if (rubModeChip) {
+            rubModeChip.textContent = mode === "hidden" ? "Hidden Mode · 3D" : "Normal Mode";
+            rubModeChip.classList.toggle("hidden-mode", mode === "hidden");
+          }
+          /* Stufe 2 (Superman-Szene) existiert nur im HIDDEN-Modus. */
+          if (rubStage2Wrap) rubStage2Wrap.hidden = mode !== "hidden";
+          /* Frischer Stand / Moduswechsel → neues Tier ziehen. */
+          if (window.__rubEnterStage1) window.__rubEnterStage1(mode);
+          rubPageEl.scrollTop = 0;
+        }
+        function closeRubPage() {
+          if (!rubPageEl) return;
+          rubPageEl.hidden = true;
+          document.body.style.overflow = "";
+        }
+        window.__rubOpenPage = openRubPage;
+        var rubBackBtn = document.getElementById("rubBackBtn");
+        if (rubBackBtn) rubBackBtn.addEventListener("click", closeRubPage);
+
+        /* ============================================================
+           Stufe-1-Ergebnis: Die Leiter ist komplett aufgerubbelt –
+           JETZT erscheint das gezogene Tier als animierte Rig-Figur
+           und das Seltenheits-Badge poppt auf (~4,5 s).
+           ============================================================ */
+        var revealEl = document.getElementById("rubReveal");
+        var revealRigEl = document.getElementById("revealRig");
+        var revealBannerEl = document.getElementById("revealBanner");
+        var revealStatusEl = document.getElementById("revealStatus");
+        var premiumDlEl = document.getElementById("premiumDl");
+        var revealEls = {}, revealFig = null, revealBannerTimer = null, revealRaf = null;
+
+        function buildRevealFigure(id) {
+          var fig = window.__rubFigures && window.__rubFigures[id];
+          if (!fig || !revealRigEl) return null;
+          revealRigEl.innerHTML = "";
+          revealEls = {};
+          for (var i = 0; i < fig.layers.length; i++) {
+            var L = fig.layers[i];
+            var d = document.createElement("div");
+            d.className = "draw-layer";
+            d.style.transformOrigin =
+              (L.p[0] / 1408 * 100).toFixed(2) + "% " + (L.p[1] / 1760 * 100).toFixed(2) + "%";
+            var img = document.createElement("img");
+            img.src = "assets/fig-" + id + "-" + L.n + ".webp";
+            img.alt = "";
+            img.setAttribute("aria-hidden", "true");
+            d.appendChild(img);
+            revealRigEl.appendChild(d);
+            revealEls[L.n] = d;
+          }
+          return fig;
+        }
+        /* Leerlauf-Animation der Ergebnis-Figur: Atmung, Kopf, Schwanz,
+           Rüssel, Ohren und Beine bewegen sich sanft (Sinus, GPU-Transform). */
+        function revealLoop(t) {
+          if (!revealFig) { revealRaf = null; return; }
+          revealRaf = requestAnimationFrame(revealLoop);
+          var ts = t / 1000, amp = reduced ? 0.3 : 1, e = revealEls;
+          if (e.koerper) e.koerper.style.transform =
+            "scale(1," + (1 + Math.sin(ts * 1.5) * 0.007 * amp).toFixed(4) + ")";
+          if (e.kopf) e.kopf.style.transform =
+            "translateY(" + (Math.sin(ts * 1.5 + 0.4) * 3 * amp).toFixed(2) + "px)" +
+            " rotate(" + (Math.sin(ts * 1.15 + 0.8) * 0.7 * amp).toFixed(3) + "deg)";
+          if (e.schwanz) e.schwanz.style.transform =
+            "rotate(" + (Math.sin(ts * 1.9 + 0.5) * 3.4 * amp).toFixed(3) + "deg)";
+          if (e.ruessel) e.ruessel.style.transform =
+            "rotate(" + (Math.sin(ts * 1.25 + 1.1) * 4.6 * amp).toFixed(3) + "deg)";
+          if (e.ohren) e.ohren.style.transform =
+            "rotate(" + (Math.sin(ts * 2.3) * 1.7 * amp).toFixed(3) + "deg)";
+          var lr = Math.sin(ts * 1.5) * 0.4 * amp;
+          if (e["bein-vl"]) e["bein-vl"].style.transform = "rotate(" + lr.toFixed(3) + "deg)";
+          if (e["bein-vr"]) e["bein-vr"].style.transform = "rotate(" + (-lr * 0.8).toFixed(3) + "deg)";
+          if (e["bein-hl"]) e["bein-hl"].style.transform = "rotate(" + (lr * 0.6).toFixed(3) + "deg)";
+          if (e["bein-hr"]) e["bein-hr"].style.transform = "rotate(" + (-lr * 0.6).toFixed(3) + "deg)";
+        }
+        function showRevealBanner(fig) {
+          if (!revealBannerEl) return;
+          revealBannerEl.innerHTML = "";
+          var rarSpan = document.createElement("span");
+          rarSpan.className = "bn-rar";
+          rarSpan.textContent = fig.label;
+          var nameSpan = document.createElement("span");
+          nameSpan.className = "bn-name";
+          nameSpan.textContent = fig.name;
+          revealBannerEl.appendChild(rarSpan);
+          revealBannerEl.appendChild(nameSpan);
+          revealBannerEl.className = "rar-" + fig.rarity;
+          void revealBannerEl.offsetWidth; /* Pop-Animation neu starten */
+          revealBannerEl.classList.add("show");
+          if (revealBannerTimer) clearTimeout(revealBannerTimer);
+          revealBannerTimer = setTimeout(function () {
+            revealBannerEl.classList.remove("show");
+            revealBannerTimer = null;
+          }, 4500);
+        }
+        function revealFigure(id) {
+          var fig = buildRevealFigure(id);
+          if (!fig) return;
+          revealFig = fig;
+          if (revealRaf) cancelAnimationFrame(revealRaf);
+          revealRaf = requestAnimationFrame(revealLoop);
+          showRevealBanner(fig);
+          if (revealStatusEl) revealStatusEl.textContent = fig.status;
+          if (window.__rubVibe) window.__rubVibe(fig.rarity === "legendary" ? [30, 45, 30] : 22);
+          if (window.__rubChime) window.__rubChime("draw-" + fig.rarity);
+        }
+
+        /* ============================================================
+           >>> LEGENDARY REVEAL SLOT — revealLegendary() <<<
+           Hier erscheint nach komplettem Aufrubbeln der weiss-Kroko-
+           Leiter (2 %, nur HIDDEN-Modus) die ECHTE 3D-ANIMATION des
+           Krokodils. Das 3D-Modell ist noch in Produktion und wird
+           später geliefert.
+           >>> Beim Einbau der 3D-Szene NUR den Inhalt dieser Funktion
+           ersetzen (3D-Canvas in #revealRig einhängen) – Aufrufer,
+           Badge, Status und der Premium-Download unten bleiben. <<<
+           ÜBERGANG: Aktuell steht in diesem Slot die bestehende
+           2.5D-Legendary-Rig-Figur (fig-kroko-legendary-*-Assets).
+           ============================================================ */
+        function revealLegendary() {
+          revealFigure("kroko-legendary");
+          /* Premium-Foto-Download: NUR nach der Legendary-Enthüllung. */
+          if (premiumDlEl) {
+            premiumDlEl.href = PREMIUM_PHOTO_URL;
+            premiumDlEl.hidden = false;
+          }
+        }
+
+        /* Sammelkarte des enthüllten Tiers: erst nach erfolgreichem
+           Laden des Kartenbildes einblenden (Datei kann noch fehlen). */
+        var cardEl = document.getElementById("rubCard");
+        var cardImgEl = document.getElementById("rubCardImg");
+        var cardDlEl = document.getElementById("cardDl");
+        function showCard(animalId) {
+          var url = CARD_IMAGES[animalId];
+          if (!url || !cardEl || !cardImgEl) return;
+          var probe = new Image();
+          probe.onload = function () {
+            cardImgEl.src = url;
+            if (cardDlEl) cardDlEl.href = url;
+            cardEl.hidden = false;
+          };
+          probe.onerror = function () { /* Karte noch nicht produziert: still ausblenden */ };
+          probe.src = url;
+        }
+
+        window.__rubRevealResult = function (animalId) {
+          if (!revealEl) return;
+          revealEl.hidden = false;
+          if (premiumDlEl) premiumDlEl.hidden = true;
+          if (cardEl) cardEl.hidden = true;
+          if (animalId === "kroko-legendary") revealLegendary();
+          else revealFigure(animalId);
+          showCard(animalId);
           setTimeout(function () {
-            var s2 = document.getElementById("stage2");
-            if (s2) s2.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
-            if (window.__rubTriggerDraw) window.__rubTriggerDraw();
-          }, 1000);
+            revealEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+          }, 350);
+        };
+        window.__rubHideReveal = function () {
+          revealFig = null;
+          if (revealRaf) { cancelAnimationFrame(revealRaf); revealRaf = null; }
+          if (revealBannerTimer) { clearTimeout(revealBannerTimer); revealBannerTimer = null; }
+          if (revealBannerEl) revealBannerEl.classList.remove("show");
+          if (revealRigEl) revealRigEl.innerHTML = "";
+          if (premiumDlEl) premiumDlEl.hidden = true;
+          if (cardEl) { cardEl.hidden = true; if (cardImgEl) cardImgEl.removeAttribute("src"); }
+          if (revealEl) revealEl.hidden = true;
         };
 
         /* ---------- Collapsible panels: ONE tools category, closed
